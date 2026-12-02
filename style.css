@@ -55,7 +55,7 @@ body.park-mode main{max-width:none;margin:0;padding:0}
 .park-pin{position:absolute;transform:translate(-50%,-50%);z-index:6;font-size:12px;opacity:.96;color:#20485a;background:#ffffffdc;border:2px solid #fff;border-radius:999px;padding:4px 11px;white-space:nowrap;box-shadow:0 4px 10px #12394a33;cursor:pointer}
 .park-pin.on{background:#ffe9a2;color:#5b4310;box-shadow:0 4px 12px #b98f2f66}
 .park-veh{position:absolute;transform:translate(-50%,-50%) scaleX(var(--flip,1));display:block;padding:0;border:0;background:none;cursor:pointer;filter:drop-shadow(0 7px 5px #11364866);animation:park-idle 7.5s ease-in-out var(--delay,0s) infinite}
-.park-veh img{display:block;width:auto;height:auto;max-width:var(--w,96px);max-height:160px;pointer-events:none;-webkit-user-drag:none}
+.park-veh img{display:block;width:auto;height:auto;max-width:var(--w,96px);max-height:calc(var(--w,96px) * var(--hr,1.25));pointer-events:none;-webkit-user-drag:none}
 .park-veh .park-shadow{position:absolute;left:50%;bottom:-5px;width:74%;height:12px;transform:translateX(-50%);border-radius:50%;background:#12374a4d;filter:blur(4px)}
 .park-bubble{position:absolute;left:50%;bottom:100%;transform:translate(-50%,4px) scaleX(var(--flip,1));display:grid;gap:1px;text-align:center;padding:6px 11px;border-radius:14px;border:2px solid #fff;background:#fffdf3f5;box-shadow:0 6px 14px #0f33424d;white-space:nowrap;opacity:0;transition:opacity .16s ease,transform .16s ease;pointer-events:none}
 .park-bubble b{font-size:12.5px;color:#1d4254}

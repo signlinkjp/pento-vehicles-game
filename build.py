@@ -1,7 +1,7 @@
 from pathlib import Path
 import base64, json
 p = Path(__file__).parent
-OUT = 'PENTO-VEHICLES-v0.3.4.html'
+OUT = 'PENTO-VEHICLES-v0.3.5.html'
 s = (p / 'index.html').read_text().replace('<link rel="stylesheet" href="style.css">', '<style>' + (p / 'style.css').read_text() + '</style>')
 photos = {f.stem: 'data:image/webp;base64,' + base64.b64encode(f.read_bytes()).decode() for f in (p / 'assets/photos').glob('*.webp')}
 cuts = {f.stem: 'data:image/webp;base64,' + base64.b64encode(f.read_bytes()).decode() for f in (p / 'assets/cutouts').glob('*.webp')}

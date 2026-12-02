@@ -136,7 +136,7 @@ def main():
         check("pure board fits viewport", page.evaluate("document.documentElement.scrollWidth <= window.innerWidth + 1"))
         page.screenshot(path=str(SHOTS / "03b-pure-board.png"))
 
-        # ---- のりものパーク v0.3.4（全画面・切り抜き・ドラッグ／ズーム）
+        # ---- のりものパーク v0.3.5（全画面・切り抜き・ドラッグ／ズーム）
         page.evaluate("save.clears['car-0']=true; save.clears['bus-0']=true; save.clears['train-0']=true; persist(); go('town')")
         page.wait_for_timeout(700)
         check("park is full screen", page.evaluate(
@@ -191,7 +191,7 @@ def main():
         # 設定
         page.evaluate("go('settings')")
         page.wait_for_timeout(150)
-        check("version v0.3.4", "v0.3.4" in page.inner_text("main"))
+        check("version v0.3.5", "v0.3.5" in page.inner_text("main"))
         page.select_option("main select >> nth=0", "en")
         page.wait_for_timeout(200)
         check("english switch", "Settings" in page.inner_text("main") and "Language" in page.inner_text("main"))
