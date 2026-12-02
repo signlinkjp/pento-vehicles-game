@@ -1,0 +1,51 @@
+# PENTO VEHICLES — iOS / TestFlight 準備メモ（2026-12-02）
+
+Capacitor 8.6.2（SPM）で iOS 化。Bundle ID は `jp.signlink.PentoVehicles`。
+
+## 構成の実測値
+
+| 項目 | 値 |
+|---|---|
+| Capacitor | 8.6.2（`@capacitor/core` / `@capacitor/ios` / `@capacitor/cli` 同一） |
+| `appId` / `appName` | `jp.signlink.PentoVehicles` / `PENTO VEHICLES` |
+| `webDir` | `www`（`tools/make-www.mjs` がリポジトリ直下から生成） |
+| 表示名 | `CFBundleDisplayName = PENTO VEHICLES` |
+| 版 | MARKETING_VERSION 1.0.0 / ビルド番号は run_number + 100 |
+| 画面 | iPhone = 縦のみ、iPad = 縦＋上下逆、`UIRequiresFullScreen`、ステータスバーは明るい文字 |
+| アイコン | `assets/icon/icon-1024.png`（正式アイコン②のりもの大集合・透過なし）→ `AppIcon-512@2x.png` |
+| スプラッシュ | アイコンの四隅色をそのまま引き伸ばした背景＋中央に角丸アイコン（1366×1366 を3枚） |
+| 暗号化 | `ITSAppUsesNonExemptEncryption = false` |
+
+## App Store Connect
+
+- Bundle ID `jp.signlink.PentoVehicles`（platform IOS、`IN_APP_PURCHASE` 有効）
+- App Store 用プロビジョニングプロファイル `PentoVehicles App Store CI`
+- 既存の Apple Distribution 証明書 `9NQH4S4YRU`（Team `TGBNH8WJV6`）を利用
+
+## GitHub Secrets（7件）
+
+- `APP_STORE_CONNECT_KEY_ID` = `A3HP7J8LCK`
+- `APP_STORE_CONNECT_ISSUER_ID` = `a88c4a38-fcf8-44b6-afe8-0719ff0a8b2b`
+- `APP_STORE_CONNECT_PRIVATE_KEY` = `notes/apple-asc-secrets.md` の PEM
+- `IOS_TEAM_ID` = `TGBNH8WJV6`
+- `IOS_DIST_CERT_P12_BASE64` = `work/asc/signing/distribution-legacy.p12`
+- `IOS_DIST_CERT_PASSWORD` = `work/asc/signing/PASSWORD.txt`
+- `IOS_PROVISIONING_PROFILE_NAME` = `PentoVehicles App Store CI`
+
+`IOS_PROVISIONING_PROFILE_BASE64` は任意（未登録でも Xcode が ASC キーで同名プロファイルを取得する）。
+
+## トモアキさんが App Store Connect で行うこと
+
+マイApp →「＋」→ 新規App
+
+| 項目 | 値 |
+|---|---|
+| プラットフォーム | iOS |
+| 名前 | `PENTO VEHICLES` |
+| プライマリ言語 | 日本語 |
+| バンドルID | `jp.signlink.PentoVehicles` |
+| SKU | `PENTOVEHICLES-001` |
+| ユーザアクセス | フルアクセス |
+
+そのあと GitHub → Actions →「PENTO VEHICLES iOS TestFlight」→ Run workflow（`signing=manual` / `upload=yes`）。
+15分ほどで TestFlight にビルドが並ぶ。
