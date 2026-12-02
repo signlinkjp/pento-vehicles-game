@@ -45,7 +45,7 @@ npx cap sync ios       # www/ を ios/App/App/public へ
 
 ## アイコン
 
-**正式アイコン（2026-12-02 決定・②のりもの大集合）** は `downloads/pento-vehicles-icon-2.png`（1254×1254）。
+**正式アイコン（2026-12-02 決定・②のりもの大集合）** は `assets/icon/source-icon-1254.png`（1254×1254）。
 差し替えるときは原画を渡して
 
 ```sh
