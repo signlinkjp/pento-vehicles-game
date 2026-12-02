@@ -1,4 +1,4 @@
-const $=s=>document.querySelector(s), main=$('main'), store='pento-vehicles-prototype-v1';let save={lang:'ja',size:'normal',hints:true,sound:true,bgm:true,vibration:true,reduceMotion:false,clears:{},boards:{},favorites:{},quizCorrect:0,quizPlayed:0,last:null};try{let d=JSON.parse(localStorage.getItem(store));if(d&&typeof d==='object')save={...save,...d,clears:d.clears||{},boards:d.boards||{},favorites:d.favorites||{}};}catch{}let page='home',trail=[],game=null,filter='all',quiz=null,zoom=1,expanded=false,drag=null,ctx;const tr=(a,b)=>save.lang==='ja'?a:b, name=v=>tr(v.ja,v.en), levels=['EASY','NORMAL','HARD','EXPERT','MASTER'], cats={陸:'Road',鉄道:'Rail',空:'Air',海:'Sea',宇宙:'Space'}, cat=c=>c==='純ペントミノ'?tr(c,'Pure pentomino'):tr(c,cats[c]);function persist(){try{localStorage.setItem(store,JSON.stringify(save));}catch{}}
+const $=s=>document.querySelector(s), main=$('main'), store='pento-vehicles-prototype-v1';let save={lang:'ja',size:'normal',hints:true,sound:true,bgm:true,vibration:true,reduceMotion:false,clears:{},boards:{},favorites:{},quizCorrect:0,quizPlayed:0,last:null};try{let d=JSON.parse(localStorage.getItem(store));if(d&&typeof d==='object')save={...save,...d,clears:d.clears||{},boards:d.boards||{},favorites:d.favorites||{}};}catch{}let page='home',trail=[],game=null,filter='all',listPage=0,quiz=null,zoom=1,expanded=false,drag=null,ctx;const tr=(a,b)=>save.lang==='ja'?a:b, name=v=>tr(v.ja,v.en), levels=['EASY','NORMAL','HARD','EXPERT','MASTER'], cats={陸:'Road',鉄道:'Rail',空:'Air',海:'Sea',宇宙:'Space'}, cat=c=>c==='純ペントミノ'?tr(c,'Pure pentomino'):tr(c,cats[c]);function persist(){try{localStorage.setItem(store,JSON.stringify(save));}catch{}}
 const cache=new Map();function stage(v,l){let id=v.id+'-'+l;if(!cache.has(id))cache.set(id,v.pure?makePureStage(v):makeStage(v,l));return cache.get(id);}
 function art(v){if(v.photoFinalIndex>=0){let x=v.photoFinalIndex%10%5,y=Math.floor(v.photoFinalIndex%10/5),sheet=Math.floor(v.photoFinalIndex/10)+1;return `<span class="vehicle-photo sheet-photo sheet-final sheet-final-${sheet}" role="img" aria-label="${name(v)}" style="background-position:${x*25}% ${y*100}%"></span>`;}if(v.photoNineIndex>=0){let x=v.photoNineIndex%3,y=Math.floor(v.photoNineIndex/3);return `<span class="vehicle-photo sheet-photo sheet-nine" role="img" aria-label="${name(v)}" style="background-position:${x*50}% ${y*50}%"></span>`;}if(v.photoSheetIndex>=0){let x=v.photoSheetIndex%4,y=Math.floor(v.photoSheetIndex/4);return `<span class="vehicle-photo sheet-photo" role="img" aria-label="${name(v)}" style="background-position:${x*100/3}% ${y*25}%"></span>`;}return `<img class="vehicle-photo" src="${window.PHOTO_DATA?.[v.id]||'assets/photos/'+v.id+'.webp'}" alt="${name(v)}" loading="lazy">`;}
 // Use the exact generated puzzle mask, including connecting cells, for all puzzle previews.
@@ -10,7 +10,11 @@ function guideColor(ink){let c=COLORS[ink];let a=[1,3,5].map(i=>Math.round(parse
 function isReferencePlacement(s,p,i){let q=p[i],ref=s.parts[i];if(!q?.at)return false;let actual=q.cells.map(([x,y])=>K(x+q.at[0],y+q.at[1])).sort();let target=ref.cells.map(([x,y])=>K(x+ref.at[0],y+ref.at[1])).sort();return actual.length===target.length&&actual.every((k,n)=>k===target[n]);}
 function zoomPhoto(){let v=chosen;if(!v)return;let overlay=document.createElement('div');overlay.className='photo-overlay';overlay.setAttribute('role','dialog');overlay.setAttribute('aria-label',name(v));overlay.innerHTML=`<button aria-label="${tr('閉じる','Close')}">×</button>${art(v)}<strong>${name(v)}</strong>`;overlay.onclick=()=>overlay.remove();document.body.append(overlay);}
 function favorite(){save.favorites[chosen.id]=!save.favorites[chosen.id];persist();render();}
-function townAction(id){let el=document.querySelector(`[data-town="${id}"]`);if(!el)return;el.classList.remove('doing');void el.offsetWidth;el.classList.add('doing');vehicleSound(id);}
+const HOME_WORK=new Set('deliveryvan garbage scooter cargobike bicycle bike ambulance schoolbus camper wheelchair sweeper'.split(' '));
+const CONSTRUCTION_WORK=new Set('excavator bulldozer dumptruck mixer crane forklift roller snowplow tow paver pumptruck tractor combine farmtruck baggagecart'.split(' '));
+function townZone(v){if(v.category==='鉄道')return 'rail';if(v.category==='空')return 'airport';if(v.category==='海')return 'harbor';if(v.category==='宇宙')return 'space';return CONSTRUCTION_WORK.has(v.id)?'works':HOME_WORK.has(v.id)?'homes':'city';}
+function townMode(v){if(['fire','ambulance','police','ladderfire'].includes(v.id))return 'emergency';if(['bus','schoolbus','articulatedbus','doubledecker','trolleybus'].includes(v.id))return 'bus';if(v.id==='rocket'||v.id==='booster'||v.id==='marsascent')return 'launch';if(v.id==='heli'||v.id==='rescueheli'||v.id==='cargoheli')return 'hover';if(v.category==='空')return 'fly';if(v.category==='鉄道')return 'rail';if(v.category==='海')return 'sail';if(townZone(v)==='works')return 'build';return 'drive';}
+function townJob(v){const specific={fire:['消防署から出動','Responds from the fire station'],ambulance:['病院へ急行','Heads to the hospital'],police:['交差点を巡回','Patrols the crossing'],bus:['停留所で乗客を運ぶ','Stops to carry passengers'],schoolbus:['学校へ送迎','Takes pupils to school'],deliveryvan:['街に荷物を配達','Delivers parcels'],garbage:['住宅街を清掃','Collects neighborhood waste'],excavator:['地面を掘る','Digs the worksite'],bulldozer:['道路を整地','Levels the road'],crane:['建材を持ち上げる','Lifts building materials'],rocket:['発射台から離陸','Launches from the pad'],plane:['滑走路から離陸','Takes off from the runway'],heli:['空中から街を見守る','Surveys the city from above'],train:['駅から発車','Departs the station'],ship:['港へ貨物を運ぶ','Brings cargo to port']};return tr(...(specific[v.id]||({drive:['街の道路を走る','Drives through town'],bus:['停留所に停車','Stops at the bus stop'],emergency:['緊急出動','Responds to an emergency'],build:['街をつくる','Builds the town'],rail:['駅と街をつなぐ','Links towns by rail'],sail:['港を出入り','Visits the harbor'],fly:['空港を離着陸','Takes off and lands'],hover:['空中を移動','Hovers over the city'],launch:['宇宙へ出発','Launches into space']}[townMode(v)])));}
 function pieceArt(c){let w=Math.max(...c.map(x=>x[0]))+1,h=Math.max(...c.map(x=>x[1]))+1;return `<svg viewBox="0 0 ${w} ${h}" xmlns="http://www.w3.org/2000/svg">${c.map(([x,y])=>`<rect x="${x+.025}" y="${y+.025}" width=".95" height=".95" rx=".08" fill="#879eae" stroke="#526f81" stroke-width=".035"/>`).join('')}</svg>`;}
 function tone(win=false){if(!save.sound)return;try{ctx??=new (window.AudioContext||window.webkitAudioContext)();ctx.resume();for(let [i,f] of (win?[523,659,784,1047]:[520]).entries()){let o=ctx.createOscillator(),g=ctx.createGain(),t=ctx.currentTime+i*.09;o.frequency.value=f;g.gain.setValueAtTime(.065,t);g.gain.exponentialRampToValueAtTime(.001,t+.14);o.connect(g);g.connect(ctx.destination);o.start(t);o.stop(t+.15);}}catch{}}
 let bgmAudio=null,audioUnlocked=false;
@@ -24,18 +28,208 @@ function go(p){if(p!==page){if(p==='home')trail=[];else trail.push(page);page=p;
 function button(t,call,cls=''){return `<button class="${cls}" onclick="${call}">${t}</button>`;}
 function count(v){return levels.filter((_,i)=>save.clears[v.id+'-'+i]).length;}function total(){return VEHICLES.reduce((n,v)=>n+count(v),0)+PURE_VEHICLES.filter(v=>save.clears[v.id+'-0']).length;}
 function vehicle(id){return VEHICLES.find(v=>v.id===id)||PURE_VEHICLES.find(v=>v.id===id);}
-function cards(mode){let list=VEHICLES.filter(v=>filter==='all'||v.category===filter);let heading=mode==='collection'?`<p class="collection-note"><strong>${collectedTotal()} / ${VEHICLES.length}</strong> ${tr('獲得済み · HARDクリアで写真を獲得','collected · Complete HARD to unlock a photo')}</p>`:'';return heading+`<div class="grid">${list.map(v=>{let locked=mode==='collection'&&!collected(v);let visual=mode==='play'?puzzleArt(v):locked?puzzleArt(v,HARD_INDEX,true):art(v);let content=`${visual}<strong>${name(v)}</strong><small>${locked?tr('🔒 HARDクリアで獲得','🔒 Complete HARD to unlock'):mode==='collection'?tr('✓ 写真獲得済み','✓ Photo collected'):cat(v.category)+' · '+count(v)+'/5'}</small>`;return locked?`<div class="tile collection-locked" aria-label="${name(v)} ${tr('未獲得','Locked')}">${content}</div>`:`<button class="tile" onclick="${mode==='play'?`choose('${v.id}')`:`detail('${v.id}')`}">${content}${mode!=='collection'?`<div class="progress"><span style="width:${count(v)*20}%"></span></div>`:''}</button>`;}).join('')}</div>`;}
+function cards(mode){let list=VEHICLES.filter(v=>filter==='all'||v.category===filter),pages=Math.ceil(list.length/20);listPage=Math.min(listPage,Math.max(0,pages-1));let shown=list.slice(listPage*20,(listPage+1)*20);let heading=mode==='collection'?`<p class="collection-note"><strong>${collectedTotal()} / ${VEHICLES.length}</strong> ${tr('獲得済み · HARDクリアで写真を獲得','collected · Complete HARD to unlock a photo')}</p>`:'';return heading+`<div class="grid">${shown.map(v=>{let locked=mode==='collection'&&!collected(v);let visual=mode==='play'?puzzleArt(v):locked?puzzleArt(v,HARD_INDEX,true):art(v);let content=`${visual}<strong>${name(v)}</strong><small>${locked?tr('🔒 HARDクリアで獲得','🔒 Complete HARD to unlock'):mode==='collection'?tr('✓ 写真獲得済み','✓ Photo collected'):cat(v.category)+' · '+count(v)+'/5'}</small>`;return locked?`<div class="tile collection-locked" aria-label="${name(v)} ${tr('未獲得','Locked')}">${content}</div>`:`<button class="tile" onclick="${mode==='play'?`choose('${v.id}')`:`detail('${v.id}')`}">${content}${mode!=='collection'?`<div class="progress"><span style="width:${count(v)*20}%"></span></div>`:''}</button>`;}).join('')}</div><div class="pagination"><button onclick="setListPage(${listPage-1})" ${listPage===0?'disabled':''}>‹ ${tr('前へ','Previous')}</button><span>${listPage+1} / ${pages}</span><button onclick="setListPage(${listPage+1})" ${listPage>=pages-1?'disabled':''}>${tr('次へ','Next')} ›</button></div>`;}
 function filters(){return `<div class="filter">${['all',...Object.keys(cats)].map(c=>button(c==='all'?tr('すべて','All'):cat(c),`setFilter('${c}')`,filter===c?'active':'')).join('')}</div>`;}
-function setFilter(c){filter=c;render();}let chosen=null;function choose(id){chosen=vehicle(id);go('choose');}function detail(id){chosen=vehicle(id);go('detail');}
-function render(){document.documentElement.lang=save.lang;document.body.className=(save.size==='normal'?'':save.size)+(page==='game'?' playing':'')+(save.reduceMotion?' reduce-motion':'');$('#back').disabled=page==='home';$('#back').textContent=tr('← 戻る','← Back');$('#settings').textContent=tr('設定','Settings');$('#settings').disabled=page==='settings';document.querySelectorAll('.nav button').forEach((b,i)=>{let p=['home','play','book','collection'][i];b.textContent=[tr('ホーム','Home'),tr('遊ぶ','Play'),tr('図鑑','Book'),tr('コレクション','Collection')][i];b.classList.toggle('active',page===p);});
-if(page==='home'){let last=save.last&&vehicle(save.last.id);let v=last||VEHICLES[0];main.innerHTML=`<section class="panel hero"><small> T-MAKS · PENTO SERIES / DEVELOPMENT PREVIEW</small><h1>PENTO VEHICLES</h1><p>${tr('世界の乗り物を、組み立てよう。','Build vehicles from around the world.')}</p>${v.pure?puzzleArt(v):art(v)}${last&&save.boards[v.id+'-'+save.last.l]?button(tr('続きから始める','Continue')+` · ${name(v)}`,`start('${v.id}',${save.last.l})`,'primary'):button(tr('パズルを始める','Start puzzle'),`go('play')`,'primary')}</section><section class="panel"><h2>${tr('発見の記録','Your discoveries')}</h2><strong>${VEHICLES.filter(count).length} / ${VEHICLES.length} ${tr('種類','vehicles')}</strong><p>${total()} / ${VEHICLES.length*5+PURE_VEHICLES.length} ${tr('盤面クリア','stages cleared')}</p><div class="progress"><span style="width:${total()/(VEHICLES.length*5+PURE_VEHICLES.length)*100}%"></span></div></section><div class="grid">${[['🚘',tr('パズル','Puzzle'),'play'],['⬟',tr('純ペントミノ15面','15 pure pentomino puzzles'),'pure'],['📖',tr('乗り物図鑑','Vehicle book'),'book'],['🏆',tr('コレクション','Collection'),'collection'],['🚦',tr('のりものパーク','Vehicle park'),'town'],['❓',tr('乗り物クイズ','Vehicle quiz'),'quiz'],['📅',tr('日替わり','Daily'),'daily'],['🏅',tr('実績','Achievements'),'achievements'],['↗',tr('シェア','Share'),'share'],['⚙️',tr('設定','Settings'),'settings']].map(([i,t,p])=>button(i+' '+t,p==='daily'?'daily()':p==='quiz'?'newQuiz()':p==='share'?'shareGame()':`go('${p}')`)).join('')}</div>`;}
-else if(page==='town'){let zones=[['陸',tr('道路・建設現場','Road and construction')],['鉄道',tr('線路','Railway')],['空',tr('空港','Airport')],['海',tr('港','Harbor')],['宇宙',tr('宇宙基地','Space base')]];main.innerHTML=`<section class="panel"><h1>${tr('のりものパーク','Vehicle park')}</h1><p><strong>${VEHICLES.filter(v=>count(v)).length} / ${VEHICLES.length}</strong> ${tr('台の乗り物がパークにいます','vehicles in the park')}</p><p>${tr('パズルを解いた乗り物が動きます。タップで固有アクション。','Collected vehicles move here. Tap for their action.')}</p></section>${zones.map(([c,label])=>`<section class="panel town-zone"><h2>${label}</h2><div class="town-lane">${VEHICLES.filter(v=>v.category===c&&count(v)).map((v,i)=>`<button class="town-vehicle town-${v.id}" data-town="${v.id}" style="animation-delay:${-i*1.7}s" onclick="townAction('${v.id}')">${art(v)}<small>${name(v)}</small></button>`).join('')||`<p>${tr('まだ乗り物がありません','No vehicles collected')}</p>`}</div></section>`).join('')}`;}
+function setFilter(c){filter=c;listPage=0;render();}function setListPage(n){listPage=n;render();window.scrollTo({top:0,behavior:'instant'});}let chosen=null;function choose(id){chosen=vehicle(id);go('choose');}function detail(id){chosen=vehicle(id);go('detail');}
+/* ===== のりものパーク v0.3.4 — 画面いっぱいの街をドラッグ／ピンチで歩き、乗り物は切り抜きで配置 ===== */
+const PARK_ZONES=[
+  {key:'space',  ja:'宇宙基地', en:'Spaceport', x:27, px:26, py:6,  slots:[[44,14,'r'],[46,8,'r'],[27,15,'r'],[49,15,'l']]},
+  {key:'airport',ja:'空港',     en:'Airport',   x:84, px:78, py:12, slots:[[79,26,'r'],[87,30,'l'],[73,31,'r'],[92,21,'r']]},
+  {key:'homes',  ja:'くらしの街',en:'Homes',    x:16, px:16, py:33, slots:[[14,50,'r'],[18,43,'r'],[12,56,'l'],[21,47,'r']]},
+  {key:'works',  ja:'建設現場', en:'Works',     x:22, px:22, py:53, slots:[[19,64,'r'],[23,72,'l'],[27,68,'r'],[17,76,'r']]},
+  {key:'rail',   ja:'駅と鉄道', en:'Station',   x:60, px:57, py:42, slots:[[56,58,'r'],[64,52,'l'],[70,62,'r'],[54,66,'r']]},
+  {key:'harbor', ja:'港',       en:'Harbor',    x:84, px:80, py:50, slots:[[80,66,'r'],[86,60,'l'],[90,74,'l'],[76,70,'r']]},
+  {key:'city',   ja:'まちなか', en:'Downtown',  x:10, px:8,  py:66, slots:[[5,83,'r'],[12,73,'r'],[18,84,'r'],[23,74,'l']]}
+];
+let parkOffset=0;
+const PARK_W={'陸':96,'鉄道':170,'空':168,'海':168,'宇宙':92};
+const PARK_SMALL={bike:.6,motorcycle:.64,scooter:.6,wheelchair:.5,quad:.68,snowmobile:.68,baggagecart:.6,car:.86,taxi:.86,sports:.84,police:.86,ambulance:.9,deliveryvan:.9,minivan:.9,cargobike:.62,ferry:.95,tugboat:.9,fishing:.95,icebreaker:.95,catamaran:.9,riverboat:.9,researchship:.95,balloon:.62,capsule:.7,lander:.75,servicer:.7,orbitaltug:.7,asteroidcraft:.7,booster:.62,marsascent:.62,rocket:.62,spaceplane:.95,glider:.95};
+function parkWidth(v){return Math.round((PARK_W[v.category]||96)*(PARK_SMALL[v.id]||1));}
+function parkActor(v,x,y,dir){
+  const w=parkWidth(v);
+  return `<button class="park-veh pk-${townMode(v)}" style="left:${x}%;top:${y}%;--w:${w}px;--flip:${dir==='l'?-1:1};--delay:${((x*3)%9)*.31}s;z-index:${100+Math.round(y)}" data-veh="${v.id}" onclick="parkTap(event,'${v.id}')" aria-label="${name(v)}：${townJob(v)}"><i class="park-shadow"></i><img src="${(window.CUTOUT_DATA&&window.CUTOUT_DATA[v.id])||'assets/cutouts/'+v.id+'.webp'}" alt="" draggable="false" loading="lazy"><span class="park-bubble"><b>${name(v)}</b><em>${townJob(v)}</em></span></button>`;
+}
+function parkActors(owned){
+  const by={};
+  owned.forEach(v=>{(by[townZone(v)]=by[townZone(v)]||[]).push(v);});
+  const out=[];
+  PARK_ZONES.forEach(z=>{
+    const group=by[z.key]||[];
+    const n=Math.min(z.slots.length,group.length);
+    for(let i=0;i<n;i++){
+      const v=group[(parkOffset*n+i)%group.length];
+      const [x,y,dir]=z.slots[i];
+      out.push(parkActor(v,x,y,dir));
+    }
+  });
+  return out.join('');
+}
+function renderPark(){
+  const owned=VEHICLES.filter(v=>count(v));
+  const grown=owned.length>=30?4:owned.length>=15?3:owned.length>=5?2:owned.length?1:0;
+  const zones=[...PARK_ZONES].sort((a,b)=>a.x-b.x);
+  main.innerHTML=`<section class="park" id="parkRoot">
+  <div class="park-view" id="parkView" aria-label="${tr('ドラッグで歩ける乗り物パーク','Drag to explore the vehicle park')}">
+    <div class="park-world" id="parkWorld">
+      <img class="park-map" src="assets/photos/connected-city.webp" alt="" draggable="false">
+      ${PARK_ZONES.map(z=>`<span class="park-pin pin-${z.key} ${owned.some(v=>townZone(v)===z.key)?'on':''}" style="left:${z.px}%;top:${z.py}%" onclick="parkPin(event,${z.x})">${tr(z.ja,z.en)}</span>`).join('')}
+      ${parkActors(owned)}
+    </div>
+  </div>
+  <div class="park-top">
+    <button class="park-back" onclick="back()" aria-label="${tr('戻る','Back')}">←</button>
+    <div class="park-title"><strong>${tr('のりものパーク','Vehicle park')}</strong><span>${owned.length}/100 ${tr('台','vehicles')} ・ ${tr('街の成長','Growth')} ${grown}/4</span></div>
+    <div class="park-zoom"><button onclick="parkZoom(-1)" aria-label="${tr('縮小','Zoom out')}">−</button><button onclick="parkZoom(1)" aria-label="${tr('拡大','Zoom in')}">＋</button></div>
+  </div>
+  <div class="park-bottom">
+    <div class="park-status" id="parkStatus">${owned.length?tr('乗り物をタップすると仕事をします','Tap a vehicle to see it at work'):tr('パズルをクリアして街に乗り物を呼ぼう','Clear puzzles to bring vehicles into town')}</div>
+    <div class="park-chips" aria-label="${tr('エリアへ移動','Jump to an area')}">${zones.map(z=>`<button class="${owned.some(v=>townZone(v)===z.key)?'has':''}" onclick="parkPin(event,${z.x})">${tr(z.ja,z.en)}</button>`).join('')}${owned.length>20?`<button onclick="parkCycle(event)">↻ ${tr('入替','Shuffle')}</button>`:''}</div>
+    <div class="park-mini" id="parkMini" onclick="parkMiniJump(event)" aria-label="${tr('街の全体図','City overview')}"><img src="assets/photos/connected-city.webp" alt=""><i id="parkMiniWin"></i></div>
+  </div>
+  ${owned.length?'':'<div class="park-empty-card"><strong>'+tr('まだ乗り物がいません','No vehicles yet')+'</strong><span>'+tr('1台でもパズルをクリアすると、この街に登場します。','Clear one puzzle and it appears in this town.')+'</span><button onclick="go(\'play\')">'+tr('パズルを遊ぶ','Play a puzzle')+'</button></div>'}
+  ${owned.length?`<div class="park-hint" id="parkHint">${tr('ドラッグで街を歩く ・ ピンチ／ダブルタップで拡大','Drag to walk the town · pinch or double-tap to zoom')}</div>`:''}
+  </section>`;
+  parkInit();
+}
+const PK={s:1,x:0,y:0,min:.18,max:2.6,vw:0,vh:0,ww:0,wh:0,moved:false,ptrs:new Map(),pinch:null,raf:0,vx:0,vy:0,lt:0,downX:0,downY:0,lastTap:0,tapX:0,tapY:0};
+function parkMeasure(){
+  const view=$('#parkView'),world=$('#parkWorld');
+  if(!view||!world)return false;
+  PK.vw=view.clientWidth;PK.vh=view.clientHeight;
+  PK.wh=Math.max(PK.vh,560);PK.ww=PK.wh*1983/793;
+  world.style.width=PK.ww+'px';world.style.height=PK.wh+'px';
+  PK.min=Math.min(.9,PK.vw/PK.ww*1.35);
+  PK.s=Math.min(1.35,Math.max(1,PK.min));
+  PK.x=(PK.vw-PK.ww*PK.s)/2;PK.y=(PK.vh-PK.wh*PK.s)/2;
+  return true;
+}
+function parkClamp(){
+  const w=PK.ww*PK.s,h=PK.wh*PK.s;
+  PK.x=w<=PK.vw?(PK.vw-w)/2:Math.min(0,Math.max(PK.vw-w,PK.x));
+  PK.y=h<=PK.vh?(PK.vh-h)/2:Math.min(0,Math.max(PK.vh-h,PK.y));
+}
+function parkApply(anim){
+  const world=$('#parkWorld');if(!world)return;
+  world.style.transition=anim?'transform .38s cubic-bezier(.22,.72,.24,1)':'none';
+  world.style.transform=`translate3d(${PK.x}px,${PK.y}px,0) scale(${PK.s})`;
+  PK.curX=((PK.vw/2-PK.x)/PK.s)/PK.ww*100;
+  const win=$('#parkMiniWin');
+  if(win){const l=(-PK.x/PK.s)/PK.ww*100,w=PK.vw/PK.s/PK.ww*100;win.style.left=Math.max(0,Math.min(100-w,l))+'%';win.style.width=Math.min(100,w)+'%';}
+}
+function parkZoomAt(f,cx,cy,anim){
+  const ns=Math.max(PK.min,Math.min(PK.max,PK.s*f));
+  if(ns===PK.s)return;
+  const wx=(cx-PK.x)/PK.s,wy=(cy-PK.y)/PK.s;
+  PK.s=ns;PK.x=cx-wx*ns;PK.y=cy-wy*ns;parkClamp();parkApply(anim);
+}
+function parkZoom(dir){
+  const view=$('#parkView');if(!view)return;
+  parkZoomAt(dir>0?1.35:1/1.35,PK.vw/2,PK.vh/2,true);
+}
+function parkJumpX(pct,anim=true){
+  PK.x=PK.vw/2-pct/100*PK.ww*PK.s;parkClamp();parkApply(anim);
+}
+function parkPin(e,pct){e.stopPropagation();parkJumpX(pct);}
+function parkMiniJump(e){
+  e.stopPropagation();
+  const r=e.currentTarget.getBoundingClientRect();
+  parkJumpX((e.clientX-r.left)/r.width*100);
+}
+function parkGlide(){
+  cancelAnimationFrame(PK.raf);
+  const step=()=>{
+    PK.x+=PK.vx;PK.y+=PK.vy;PK.vx*=.94;PK.vy*=.94;parkClamp();parkApply();
+    if(Math.abs(PK.vx)>.4||Math.abs(PK.vy)>.4)PK.raf=requestAnimationFrame(step);
+  };
+  PK.raf=requestAnimationFrame(step);
+}
+function parkInit(){
+  if(!parkMeasure())return;
+  const view=$('#parkView');
+  if(!view)return;
+  if(!PK.keep){
+    const first=VEHICLES.filter(v=>count(v))[0];
+    if(first){const z=PARK_ZONES.find(z=>z.key===townZone(first));if(z)parkJumpX(z.x,false);}
+  }
+  PK.keep=false;
+  parkApply();
+  const rect=()=>view.getBoundingClientRect();
+  view.addEventListener('pointerdown',e=>{
+    if(e.pointerType==='mouse'&&e.button!==0)return;
+    cancelAnimationFrame(PK.raf);
+    view.setPointerCapture?.(e.pointerId);
+    PK.ptrs.set(e.pointerId,{x:e.clientX,y:e.clientY});
+    PK.moved=false;PK.vx=0;PK.vy=0;PK.lt=performance.now();PK.downX=e.clientX;PK.downY=e.clientY;
+    if(PK.ptrs.size===2){
+      const [a,b]=[...PK.ptrs.values()],r=rect();
+      PK.pinch={d:Math.hypot(a.x-b.x,a.y-b.y),cx:(a.x+b.x)/2-r.left,cy:(a.y+b.y)/2-r.top};
+    }
+  });
+  view.addEventListener('pointermove',e=>{
+    const p=PK.ptrs.get(e.pointerId);if(!p)return;
+    const px=p.x,py=p.y;p.x=e.clientX;p.y=e.clientY;
+    if(PK.ptrs.size>=2&&PK.pinch){
+      const [a,b]=[...PK.ptrs.values()],r=rect(),d=Math.hypot(a.x-b.x,a.y-b.y);
+      if(PK.pinch.d>0)parkZoomAt(d/PK.pinch.d,PK.pinch.cx,PK.pinch.cy,false);
+      PK.pinch.d=d;PK.pinch.cx=(a.x+b.x)/2-r.left;PK.pinch.cy=(a.y+b.y)/2-r.top;
+      PK.moved=true;return;
+    }
+    const dx=e.clientX-px,dy=e.clientY-py;
+    if(!PK.moved&&Math.hypot(e.clientX-PK.downX,e.clientY-PK.downY)>7)PK.moved=true;
+    if(PK.moved){
+      PK.x+=dx;PK.y+=dy;
+      const dt=Math.max(8,performance.now()-PK.lt);
+      PK.vx=dx*16/dt;PK.vy=dy*16/dt;PK.lt=performance.now();
+      parkClamp();parkApply();
+    }
+  });
+  const end=e=>{
+    PK.ptrs.delete(e.pointerId);
+    if(PK.ptrs.size<2)PK.pinch=null;
+    if(PK.ptrs.size===0&&PK.moved&&Math.hypot(PK.vx,PK.vy)>1.2)parkGlide();
+  };
+  view.addEventListener('pointerup',end);
+  view.addEventListener('pointercancel',end);
+  view.addEventListener('click',e=>{
+    if(PK.moved)return;
+    const now=Date.now();
+    if(now-PK.lastTap<330&&Math.hypot(e.clientX-PK.tapX,e.clientY-PK.tapY)<44){
+      const r=rect();parkZoomAt(PK.s>1.45?.5:1.9,e.clientX-r.left,e.clientY-r.top,true);PK.lastTap=0;
+    }else{PK.lastTap=now;PK.tapX=e.clientX;PK.tapY=e.clientY;}
+  });
+  view.addEventListener('wheel',e=>{e.preventDefault();const r=rect();parkZoomAt(e.deltaY<0?1.12:.9,e.clientX-r.left,e.clientY-r.top,false);},{passive:false});
+  const hint=$('#parkHint');
+  if(hint)setTimeout(()=>{hint.style.opacity='0';},3800);
+  if(!window.__parkResize){window.__parkResize=()=>{if(!$('#parkView'))return;parkMeasure();parkClamp();parkApply();};window.addEventListener('resize',window.__parkResize);}
+}
+function parkTap(ev,id){
+  ev?.stopPropagation?.();
+  if(PK.moved){ev?.preventDefault?.();return;}
+  const v=vehicle(id);if(!v)return;
+  document.querySelectorAll('.park-veh.talk').forEach(n=>n.classList.remove('talk'));
+  const el=document.querySelector(`.park-veh[data-veh="${id}"]`);
+  if(el){
+    el.classList.remove('doing');void el.offsetWidth;el.classList.add('doing','talk');
+    setTimeout(()=>{el.classList.remove('doing');const b=document.querySelector('.park-veh.talk');},2500);
+  }
+  const st=$('#parkStatus');
+  if(st)st.textContent=name(v)+'：'+townJob(v);
+  vehicleSound(id);vibrate(12);
+}
+function parkCycle(ev){
+  ev?.stopPropagation?.();
+  const keep=PK.curX;parkOffset++;renderPark();PK.keep=true;parkJumpX(keep??50,false);
+}
+
+function render(){document.documentElement.lang=save.lang;document.body.className=(save.size==='normal'?'':save.size)+(page==='game'?' playing':'')+(save.reduceMotion?' reduce-motion':'')+(page==='town'?' park-mode':'');$('#back').disabled=page==='home';$('#back').style.visibility=page==='home'?'hidden':'';$('#back').textContent=tr('← 戻る','← Back');$('#settings').textContent=tr('設定','Settings');$('#settings').disabled=page==='settings';document.querySelectorAll('.nav button').forEach((b,i)=>{let p=['home','play','book','collection','town'][i];b.textContent=[tr('ホーム','Home'),tr('遊ぶ','Play'),tr('図鑑','Book'),tr('コレクション','Collection'),tr('パーク','Park')][i];b.classList.toggle('active',page===p);});
+if(page==='home'){let last=save.last&&vehicle(save.last.id);let v=last||VEHICLES[0];main.innerHTML=`<section class="panel hero"><small> T-MAKS · PENTO SERIES / DEVELOPMENT PREVIEW</small><h1>PENTO VEHICLES</h1><p>${tr('世界の乗り物を、組み立てよう。','Build vehicles from around the world.')}</p>${v.pure?puzzleArt(v):art(v)}${last&&save.boards[v.id+'-'+save.last.l]?button(tr('続きから始める','Continue')+` · ${name(v)}`,`start('${v.id}',${save.last.l})`,'primary'):button(tr('パズルを始める','Start puzzle'),`go('play')`,'primary')}</section><section class="panel"><h2>${tr('発見の記録','Your discoveries')}</h2><strong>${VEHICLES.filter(count).length} / ${VEHICLES.length} ${tr('種類','vehicles')}</strong><p>${total()} / ${VEHICLES.length*5+PURE_VEHICLES.length} ${tr('盤面クリア','stages cleared')}</p><div class="progress"><span style="width:${total()/(VEHICLES.length*5+PURE_VEHICLES.length)*100}%"></span></div></section><div class="grid">${[['🚘',tr('パズル','Puzzle'),'play'],['⬟',tr('純ペントミノ15面','15 pure pentomino puzzles'),'pure'],['📖',tr('乗り物図鑑','Vehicle book'),'book'],['🏆',tr('コレクション','Collection'),'collection'],['🚦',tr('のりものパーク','Vehicle park'),'town'],['❓',tr('乗り物クイズ','Vehicle quiz'),'quiz'],['📅',tr('日替わり','Daily'),'daily'],['🏅',tr('実績','Achievements'),'achievements'],['↗',tr('シェア','Share'),'share'],['⚙️',tr('設定','Settings'),'settings']].map(([i,t,p])=>button(i+' '+t,p==='daily'?'daily()':p==='quiz'?'newQuiz()':p==='share'?'shareGame()':`go('${p}')`,p==='town'?'home-park-link':'')).join('')}</div>`;}
+else if(page==='town'){renderPark();}
 else if(page==='achievements'){let badges=[[tr('最初の一台','First vehicle'),total()>=1],[tr('5面クリア','Five stages'),total()>=5],[tr('写真を獲得','Photo collector'),collectedTotal()>=1],[tr('5種類を集める','Five vehicles'),VEHICLES.filter(v=>count(v)).length>=5],[tr('クイズで5問正解','Quiz expert'),save.quizCorrect>=5]];main.innerHTML=`<section class="panel"><h1>${tr('実績・バッジ','Achievements and badges')}</h1><div class="badge-list">${badges.map(([label,won])=>`<div class="badge-card ${won?'won':''}"><b>${won?'★':'☆'}</b><span>${label}</span><small>${won?tr('達成','Unlocked'):tr('未達成','Locked')}</small></div>`).join('')}</div></section>`;}
 else if(['play','book','collection'].includes(page)){main.innerHTML=`<section class="panel"><h1>${page==='play'?tr('乗り物を選ぶ','Choose a vehicle'):page==='book'?tr('乗り物図鑑','Vehicle encyclopedia'):tr('コレクション','Collection')}</h1>${filters()}${cards(page)}${page==='play'?button(tr('純ペントミノ15面へ','15 pure pentomino puzzles'),'go("pure")','primary'):''}</section>`;}
 else if(page==='pure'){main.innerHTML=`<section class="panel"><h1>${tr('純ペントミノ・15面','Pure pentomino · 15 puzzles')}</h1><p>${tr('F・I・L・P・N・T・U・V・W・X・Y・Zの12種類を各1個使用。別解も正解です。','Use F, I, L, P, N, T, U, V, W, X, Y and Z once each. Alternative tilings count.')}</p><div class="grid">${PURE_VEHICLES.map(v=>`<button class="tile" onclick="start('${v.id}',0)">${puzzleArt(v)}<strong>${name(v)} ${save.clears[v.id+'-0']?'✓':''}</strong><small>60 ${tr('マス','cells')} · 12 ${tr('ピース','pieces')}</small></button>`).join('')}</div></section>`;}
 else if(page==='choose'){main.innerHTML=`<section class="panel detail"><h1>${name(chosen)}</h1>${puzzleArt(chosen)}<p>${tr('難易度を選んでください。','Choose your difficulty.')}</p><div class="difficulty-list">${levels.map((l,i)=>`<button class="difficulty-card" onclick="start('${chosen.id}',${i})">${puzzleArt(chosen,i)}<span><strong>${l}${save.clears[chosen.id+'-'+i]?' ✓':''}</strong>${i===HARD_INDEX?`<small>${tr('写真獲得条件','Photo unlock')}</small>`:''}</span></button>`).join('')}</div></section>`;}
 else if(page==='detail'){main.innerHTML=`<section class="panel detail"><span class="badge">${cat(chosen.category)}</span><h1>${name(chosen)}</h1><button class="photo-button" onclick="zoomPhoto()" aria-label="${tr('写真を拡大','Enlarge image')}">${art(chosen)}</button><p>${tr(chosen.descJa,chosen.descEn)}</p><p>${tr('パズル達成','Puzzles completed')} ${count(chosen)}/5</p><p class="note">${tr('AI生成のオリジナル参考画像。特定の実在機種・仕様を示す写真ではありません。','Original AI-generated reference image, not a photograph or specification of a particular model.')}</p>${button(save.favorites[chosen.id]?'★ '+tr('お気に入り','Favorite'):'☆ '+tr('お気に入りに追加','Add favorite'),'favorite()')} ${button(tr('この乗り物で遊ぶ','Play this vehicle'),`choose('${chosen.id}')`,'primary')}</section>`;}
-else if(page==='settings'){main.innerHTML=`<section class="panel"><h1>${tr('設定','Settings')}</h1><p>${tr('言語','Language')} <select onchange="option('lang',this.value)"><option value="ja" ${save.lang==='ja'?'selected':''}>日本語</option><option value="en" ${save.lang==='en'?'selected':''}>English</option></select></p><p>${tr('文字サイズ','Text size')} <select onchange="option('size',this.value)">${['normal','large','xlarge'].map((s,i)=>`<option value="${s}" ${save.size===s?'selected':''}>${tr(['標準','大','特大'][i],['Normal','Large','Extra large'][i])}</option>`).join('')}</select></p><p><label><input type="checkbox" ${save.hints?'checked':''} onchange="option('hints',this.checked)"> ${tr('ヒントを使う（正解位置のみ・無制限）','Hints (position only, unlimited)')}</label></p><p><label><input type="checkbox" ${save.sound?'checked':''} onchange="option('sound',this.checked)"> ${tr('効果音','Sound effects')}</label></p><p><label><input type="checkbox" ${save.bgm?'checked':''} onchange="option('bgm',this.checked)"> ${tr('BGM（画面を操作すると再生）','BGM (starts after a tap)')}</label></p><p><label><input type="checkbox" ${save.vibration?'checked':''} onchange="option('vibration',this.checked)"> ${tr('振動（対応端末のみ）','Vibration (supported devices)')}</label></p><p><label><input type="checkbox" ${save.reduceMotion?'checked':''} onchange="option('reduceMotion',this.checked)"> ${tr('アニメーションを軽減','Reduce animation')}</label></p><p class="note">v0.3.1 · ${tr('Web試作。課金・通信なし。保存は端末のブラウザ内。','Web prototype. No payments or network. Saves are local to your browser.')}</p></section>`;}
+else if(page==='settings'){main.innerHTML=`<section class="panel"><h1>${tr('設定','Settings')}</h1><p>${tr('言語','Language')} <select onchange="option('lang',this.value)"><option value="ja" ${save.lang==='ja'?'selected':''}>日本語</option><option value="en" ${save.lang==='en'?'selected':''}>English</option></select></p><p>${tr('文字サイズ','Text size')} <select onchange="option('size',this.value)">${['normal','large','xlarge'].map((s,i)=>`<option value="${s}" ${save.size===s?'selected':''}>${tr(['標準','大','特大'][i],['Normal','Large','Extra large'][i])}</option>`).join('')}</select></p><p><label><input type="checkbox" ${save.hints?'checked':''} onchange="option('hints',this.checked)"> ${tr('ヒントを使う（正解位置のみ・無制限）','Hints (position only, unlimited)')}</label></p><p><label><input type="checkbox" ${save.sound?'checked':''} onchange="option('sound',this.checked)"> ${tr('効果音','Sound effects')}</label></p><p><label><input type="checkbox" ${save.bgm?'checked':''} onchange="option('bgm',this.checked)"> ${tr('BGM（画面を操作すると再生）','BGM (starts after a tap)')}</label></p><p><label><input type="checkbox" ${save.vibration?'checked':''} onchange="option('vibration',this.checked)"> ${tr('振動（対応端末のみ）','Vibration (supported devices)')}</label></p><p><label><input type="checkbox" ${save.reduceMotion?'checked':''} onchange="option('reduceMotion',this.checked)"> ${tr('アニメーションを軽減','Reduce animation')}</label></p><p class="note">v0.3.4 · ${tr('Web試作。課金・通信なし。保存は端末のブラウザ内。','Web prototype. No payments or network. Saves are local to your browser.')}</p></section>`;}
 else if(page==='game')renderGame();else if(page==='win'){let v=game.s.v;if(v.pure){main.innerHTML=`<section class="panel hero detail"><h1>🎉 ${tr('完成！','Completed!')}</h1>${puzzleArt(v)}<h2>${name(v)}</h2><p>${tr('12種類を各1個ずつ使用した60マスの盤面です。','A 60-cell board using each of the 12 pieces once.')}</p>${button(tr('純ペントミノ一覧','Pure pentomino list'),"go('pure')")} ${button(tr('次の問題','Next puzzle'),PURE_VEHICLES.indexOf(v)<14?`start('${PURE_VEHICLES[PURE_VEHICLES.indexOf(v)+1].id}',0)`:`go('pure')`,'primary')}</section>`;}else main.innerHTML=`<section class="panel hero detail"><h1>🎉 ${tr('完成！','Completed!')}</h1>${collected(v)?art(v):puzzleArt(v,game.s.l)}<h2>${name(v)} · ${levels[game.s.l]}</h2>${game.newPhoto?`<p class="reward">🎉 ${tr('写真ゲット！コレクションに追加しました。','Photo unlocked! Added to your collection.')}</p>${button(tr('コレクションを見る','View collection'),"go('collection')")}`:!collected(v)?`<p>${tr('HARDをクリアすると写真を獲得できます。','Complete HARD to unlock the photo.')}</p>`:''}<p>${tr(v.descJa,v.descEn)}</p>${button(tr('図鑑で見る','View in book'),`detail('${v.id}')`)} ${button(tr('次の難易度','Next difficulty'),game.s.l<4?`start('${v.id}',${game.s.l+1})`:`go('play')`,'primary')}</section>`;}
 else if(page==='quiz'){let q=quiz;main.innerHTML=`<section class="panel detail"><h1>${tr('乗り物クイズ','Vehicle quiz')}</h1><p>${tr('正解','Correct')} ${save.quizCorrect} / ${save.quizPlayed}</p>${art(q.v)}<p>${tr('この乗り物の名前は？','What is this vehicle?')}</p><div class="grid">${q.opts.map(v=>`<button ${q.answer?'disabled':''} onclick="answer('${v.id}')">${name(v)}</button>`).join('')}</div>${q.answer?`<h2>${q.answer===q.v.id?tr('正解！','Correct!'):tr('正解：','Answer: ')+name(q.v)}</h2><p>${tr(q.v.descJa,q.v.descEn)}</p>${button(tr('次の問題','Next question'),'newQuiz()','primary')}`:''}</section>`;}
 if(page!=='home'&&page!=='game')main.insertAdjacentHTML('beforeend',button(tr('← 戻る','← Back'),'back()'));}
@@ -56,7 +250,7 @@ function place(i,x,y,snap=true){if(i<0)return false;let a=[[x,y]];if(snap)a.push
 function finish(){game.newPhoto=!game.s.v.pure&&game.s.l===HARD_INDEX&&!collected(game.s.v);save.clears[game.s.id]=true;delete save.boards[game.s.id];persist();tone(true);go('win');}
 function reset(){if(!confirm(tr('この盤面を最初からやり直しますか？','Restart this puzzle?')))return;delete save.boards[game.s.id];start(game.s.v.id,game.s.l);}
 function setZoom(d){zoom=Math.min(2.5,Math.max(1,zoom+d));renderGame();}
-function renderGame(){let {s,p,sel}=game,occ=new Map();document.body.className=(save.size==='normal'?'':save.size)+' playing'+(save.reduceMotion?' reduce-motion':'');let correct=p.map((_,i)=>isReferencePlacement(s,p,i));p.forEach((q,i)=>{if(q.at)q.cells.forEach(([x,y])=>occ.set(K(x+q.at[0],y+q.at[1]),i));});let remaining=p.filter(q=>!q.at).length;main.innerHTML=`<section class="panel game-panel"><div class="game-heading"><div><small>${cat(s.v.category)} · ${s.v.pure?'PURE':levels[s.l]}</small><h1>${name(s.v)}</h1></div><div class="game-preview">${puzzleArt(s.v,s.l)}<small>${tr('完成図','Preview')}</small></div></div><div class="board-toolbar"><strong>${tr('残り','Remaining')} ${remaining}/${p.length}</strong><div class="zoom-buttons" aria-label="${tr('盤面の拡大','Board zoom')}">${button('−','setZoom(-.25)')}${button('＋','setZoom(.25)')}</div></div><div class="boardwrap"><div id="board" class="board" style="grid-template-columns:repeat(${s.w},1fr);width:${zoom*100}%">${Array.from({length:s.w*s.h},(_,i)=>{let x=i%s.w,y=Math.floor(i/s.w),k=K(x,y),ink=s.mask.get(k),idx=occ.get(k);return `<div class="cell ${!ink?'void':''} ${idx!==undefined?'placed':''} ${idx===sel?'sel':''} ${game.hint?.has(k)?'hint':''}" data-x="${x}" data-y="${y}" data-i="${idx??-1}" ${ink?`style="background:${idx!==undefined?(correct[idx]?COLORS[ink]:'#879eae'):guideColor(ink)}"`:''}></div>`;}).join('')}</div></div><p class="status" id="status" aria-live="polite">${tr('正しい形と位置だけ色が付きます。ピースを選んで配置。','Only a correct shape and position reveals color. Select and place a piece.')}</p><div class="tray-heading"><strong>${tr('ピース一覧','Pieces')}</strong><span>${sel>=0?tr('選択中','Selected')+' '+(sel+1):''}</span>${button(expanded?tr('たたむ','Collapse'):tr('広げる','Expand'),'expanded=!expanded;renderGame()')}</div><div id="tray" class="tray ${expanded?'open':''}">${p.map((q,i)=>!q.at?`<button data-i="${i}" class="piece ${i===sel?'selected':''}" aria-label="${tr('ピース','Piece')} ${i+1}">${pieceArt(q.cells)}<span class="mini">${i+1}</span></button>`:'').join('')}</div><div class="game-actions">${button('↻ '+tr('回転','Rotate'),"transformPiece('r')")}${button('⇄ '+tr('左右反転','Flip H'),"transformPiece('f')")}${button('⇅ '+tr('上下反転','Flip V'),"transformPiece('v')")}${button(tr('取り外す','Remove'),'removePiece()')}${button('Undo','undo()')}</div><div class="game-secondary">${save.hints?button('✦ '+tr('ヒント','Hint'),'hint()'):''}${button(tr('やり直し','Restart'),'reset()')}<label><input type="checkbox" ${save.hints?'checked':''} onchange="option('hints',this.checked)">${tr('ヒントON','Hints on')}</label></div><small class="game-help">${tr(expanded?'縦スクロールしてピースを選べます。':'ピース一覧は横にスワイプできます。',expanded?'Scroll vertically to choose pieces.':'Swipe the piece tray sideways.')}</small></section>`;
+function renderGame(){let {s,p,sel}=game,occ=new Map();document.body.className=(save.size==='normal'?'':save.size)+' playing'+(save.reduceMotion?' reduce-motion':'');let correct=p.map((_,i)=>isReferencePlacement(s,p,i));p.forEach((q,i)=>{if(q.at)q.cells.forEach(([x,y])=>occ.set(K(x+q.at[0],y+q.at[1]),i));});let remaining=p.filter(q=>!q.at).length;main.innerHTML=`<section class="panel game-panel"><div class="game-heading"><div><small>${cat(s.v.category)} · ${s.v.pure?'PURE':levels[s.l]}</small><h1>${name(s.v)}</h1></div><div class="game-preview">${puzzleArt(s.v,s.l)}<small>${tr('完成図','Preview')}</small></div></div><div class="board-toolbar"><strong>${tr('残り','Remaining')} ${remaining}/${p.length}</strong><div class="zoom-buttons" aria-label="${tr('盤面の拡大','Board zoom')}">${button('−','setZoom(-.25)')}${button('＋','setZoom(.25)')}</div></div><div class="boardwrap"><div id="board" class="board" style="grid-template-columns:repeat(${s.w},1fr);width:${zoom*100}%">${Array.from({length:s.w*s.h},(_,i)=>{let x=i%s.w,y=Math.floor(i/s.w),k=K(x,y),ink=s.mask.get(k),idx=occ.get(k);return `<div class="cell ${!ink?'void':''} ${idx!==undefined?'placed':''} ${idx===sel?'sel':''} ${game.hint?.has(k)?'hint':''}" data-x="${x}" data-y="${y}" data-i="${idx??-1}" ${ink?`style="background:${idx!==undefined?(correct[idx]?COLORS[ink]:'#879eae'):guideColor(ink)}"`:''}></div>`;}).join('')}</div></div><p class="status" id="status" aria-live="polite">${tr('正しい形と位置だけ色が付きます。ピースを選んで配置。','Only a correct shape and position reveals color. Select and place a piece.')}</p><div class="tray-heading"><strong>${tr('ピース一覧','Pieces')}</strong><span>${sel>=0?tr('選択中','Selected')+' '+(sel+1):''}</span>${button(expanded?tr('たたむ','Collapse'):tr('広げる','Expand'),'expanded=!expanded;renderGame()')}</div><div id="tray" class="tray ${expanded?'open':''}">${p.map((q,i)=>!q.at?`<button data-i="${i}" class="piece ${i===sel?'selected':''}" aria-label="${tr('ピース','Piece')} ${i+1}">${pieceArt(q.cells)}<span class="mini">${i+1}</span></button>`:'').join('')}</div><div class="game-actions">${button('↻ '+tr('回転','Rotate'),"transformPiece('r')")}${button('⇄ '+tr('左右反転','Flip H'),"transformPiece('f')")}${button('⇅ '+tr('上下反転','Flip V'),"transformPiece('v')")}${button(tr('取り外す','Remove'),'removePiece()')}</div><div class="game-secondary">${save.hints?button('✦ '+tr('ヒント','Hint'),'hint()'):''}${button(tr('やり直し','Restart'),'reset()')}<label><input type="checkbox" ${save.hints?'checked':''} onchange="option('hints',this.checked)">${tr('ヒントON','Hints on')}</label></div><small class="game-help">${tr(expanded?'縦スクロールしてピースを選べます。':'ピース一覧は横にスワイプできます。',expanded?'Scroll vertically to choose pieces.':'Swipe the piece tray sideways.')}</small></section>`;
 $('#tray').addEventListener('pointerdown',beginDrag);$('#board').addEventListener('pointerdown',beginDrag);}
 function beginDrag(e){if(e.button!==0)return;let el=e.target.closest('[data-i]');if(!el)return;let i=Number(el.dataset.i),board=el.classList.contains('cell');if(i<0&&!board)return;drag={id:e.pointerId,i,board,x:e.clientX,y:e.clientY,el,active:false,scroll:false};if(board)e.preventDefault();}
 window.addEventListener('pointermove',e=>{let d=drag;if(!d||e.pointerId!==d.id||d.scroll||d.i<0)return;let dx=e.clientX-d.x,dy=e.clientY-d.y;if(!d.active){if(Math.hypot(dx,dy)<8)return;if(!d.board&&e.pointerType==='touch'&&(expanded?Math.abs(dy)>Math.abs(dx)*1.2:Math.abs(dx)>Math.abs(dy)*1.2)){d.scroll=true;return;}d.active=true;let g=document.createElement('div');g.className='ghost';g.innerHTML=pieceArt(game.p[d.i].cells);let cell=$('#board').getBoundingClientRect().width/game.s.w;g.style.width=cell*(Math.max(...game.p[d.i].cells.map(c=>c[0]))+1)+'px';g.style.height=cell*(Math.max(...game.p[d.i].cells.map(c=>c[1]))+1)+'px';document.body.append(g);d.ghost=g;}if(d.ghost){d.ghost.style.left=e.clientX+'px';d.ghost.style.top=(e.clientY-10)+'px';}if(e.cancelable)e.preventDefault();},{passive:false});

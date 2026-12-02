@@ -28,3 +28,81 @@ body.playing header{padding-top:calc(6px + env(safe-area-inset-top));padding-bot
 .sheet-final-3,.detail .sheet-final-3{background-image:url('assets/photos/remaining-3.webp');background-size:500% 200%}
 .sheet-final-4,.detail .sheet-final-4{background-image:url('assets/photos/remaining-4.webp');background-size:500% 200%}
 .sheet-final-5,.detail .sheet-final-5{background-image:url('assets/photos/remaining-5.webp');background-size:500% 200%}
+/* No.004: safe-area header and large, separated touch targets. */
+header{padding:calc(env(safe-area-inset-top,0px) + 16px) max(18px,env(safe-area-inset-right,0px)) 14px max(18px,env(safe-area-inset-left,0px));min-height:calc(env(safe-area-inset-top,0px) + 78px);gap:12px;box-shadow:0 4px 16px #102e3b22}
+header button{min-width:64px;min-height:48px;padding:10px 12px;flex-shrink:0}header b{text-align:center;min-width:0;font-size:clamp(14px,4vw,20px)}
+body.playing header{padding-top:calc(env(safe-area-inset-top,0px) + 8px);padding-bottom:8px;min-height:calc(env(safe-area-inset-top,0px) + 58px)}body.playing header button{min-height:44px;min-width:54px}
+.nav button{min-height:48px;max-width:135px;padding:8px 3px;font-size:clamp(10px,2.7vw,13px)}.game-actions{grid-template-columns:repeat(4,minmax(0,1fr))}
+.pagination{display:flex;justify-content:center;align-items:center;gap:16px;margin:20px 0 5px}.pagination button{min-height:44px}.pagination span{font-weight:700}
+/* Pop typography — M PLUS Rounded 1c bundled for offline iOS/Android/Web (subset: UI + 100 vehicle texts + Latin/Greek/Cyrillic). */
+@font-face{font-family:'MPlusRound';font-style:normal;font-weight:500;font-display:swap;src:url('assets/fonts/mplus-rounded-500.woff2') format('woff2')}
+@font-face{font-family:'MPlusRound';font-style:normal;font-weight:800;font-display:swap;src:url('assets/fonts/mplus-rounded-800.woff2') format('woff2')}
+body{font-family:'MPlusRound',ui-rounded,'Hiragino Maru Gothic ProN','Hiragino Maru Gothic Pro','Avenir Next Rounded',system-ui,-apple-system,'Noto Sans JP',sans-serif;font-weight:500;letter-spacing:.01em}
+button,select,input,textarea{font-family:inherit}
+h1,h2,h3,header b,.park-title strong,.park-pin,.park-bubble b,.badge,.badge-card b{font-weight:800;letter-spacing:.025em}
+button,.nav button,.primary{font-weight:800;letter-spacing:.02em}
+.home-park-link{background:linear-gradient(145deg,#fff5c9,#d5f3e1);border:2px solid #8acbb2;box-shadow:0 5px 0 #77b8a5;font-weight:700}.home-park-link:active{transform:translateY(3px);box-shadow:0 2px 0 #77b8a5}
+
+/* ===== のりものパーク v0.3.4: 画面いっぱいの街を直接ドラッグ／ピンチで移動 ===== */
+body.park-mode{overflow:hidden;background:#0b2431;overscroll-behavior:none}
+body.park-mode header,body.park-mode .nav{display:none}
+body.park-mode main{max-width:none;margin:0;padding:0}
+.park{position:fixed;inset:0;z-index:20;background:#0b2431;overflow:hidden;-webkit-user-select:none;user-select:none}
+.park-view{position:absolute;inset:0;overflow:hidden;touch-action:none;cursor:grab}
+.park-view:active{cursor:grabbing}
+.park-world{position:absolute;top:0;left:0;transform-origin:0 0;will-change:transform}
+.park-map{position:absolute;inset:0;width:100%;height:100%;object-fit:fill;pointer-events:none;-webkit-user-drag:none}
+.park-pin{position:absolute;transform:translate(-50%,-50%);z-index:6;font-size:12px;opacity:.96;color:#20485a;background:#ffffffdc;border:2px solid #fff;border-radius:999px;padding:4px 11px;white-space:nowrap;box-shadow:0 4px 10px #12394a33;cursor:pointer}
+.park-pin.on{background:#ffe9a2;color:#5b4310;box-shadow:0 4px 12px #b98f2f66}
+.park-veh{position:absolute;transform:translate(-50%,-50%) scaleX(var(--flip,1));display:block;padding:0;border:0;background:none;cursor:pointer;filter:drop-shadow(0 7px 5px #11364866);animation:park-idle 7.5s ease-in-out var(--delay,0s) infinite}
+.park-veh img{display:block;width:auto;height:auto;max-width:var(--w,96px);max-height:160px;pointer-events:none;-webkit-user-drag:none}
+.park-veh .park-shadow{position:absolute;left:50%;bottom:-5px;width:74%;height:12px;transform:translateX(-50%);border-radius:50%;background:#12374a4d;filter:blur(4px)}
+.park-bubble{position:absolute;left:50%;bottom:100%;transform:translate(-50%,4px) scaleX(var(--flip,1));display:grid;gap:1px;text-align:center;padding:6px 11px;border-radius:14px;border:2px solid #fff;background:#fffdf3f5;box-shadow:0 6px 14px #0f33424d;white-space:nowrap;opacity:0;transition:opacity .16s ease,transform .16s ease;pointer-events:none}
+.park-bubble b{font-size:12.5px;color:#1d4254}
+.park-bubble em{font-style:normal;font-size:11px;font-weight:500;color:#527180}
+.park-veh.talk .park-bubble{opacity:1;transform:translate(-50%,-4px) scaleX(var(--flip,1))}
+.park-veh.talk{filter:drop-shadow(0 10px 8px #0d2f3f77) drop-shadow(0 0 12px #ffe08a99)}
+@keyframes park-idle{0%,100%{transform:translate(-50%,-50%) scaleX(var(--flip,1))}50%{transform:translate(-50%,-53%) scaleX(var(--flip,1))}}
+.park-veh.doing.pk-drive{animation:pk-drive 2.6s cubic-bezier(.4,0,.5,1) 1}
+.park-veh.doing.pk-bus{animation:pk-bus 3s ease-in-out 1}
+.park-veh.doing.pk-emergency{animation:pk-emergency 1.6s ease-in-out 1}
+.park-veh.doing.pk-build{animation:pk-build 2s ease-in-out 1}
+.park-veh.doing.pk-rail{animation:pk-rail 2.4s linear 1}
+.park-veh.doing.pk-sail{animation:pk-sail 2.4s ease-in-out 1}
+.park-veh.doing.pk-fly{animation:pk-fly 2.8s ease-in-out 1}
+.park-veh.doing.pk-hover{animation:pk-hover 2.2s ease-in-out 1}
+.park-veh.doing.pk-launch{animation:pk-launch 2.6s ease-in forwards}
+@keyframes pk-drive{0%,100%{transform:translate(-50%,-50%) scaleX(var(--flip,1))}28%{transform:translate(calc(-50% + 46px),-50%) scaleX(var(--flip,1))}62%{transform:translate(calc(-50% - 26px),-50%) scaleX(var(--flip,1))}}
+@keyframes pk-bus{0%,100%{transform:translate(-50%,-50%) scaleX(var(--flip,1))}30%,58%{transform:translate(calc(-50% + 22px),-50%) scaleX(var(--flip,1))}}
+@keyframes pk-emergency{0%,100%{transform:translate(-50%,-50%) scaleX(var(--flip,1));filter:drop-shadow(0 0 14px #ef4b4b)}50%{transform:translate(calc(-50% + 34px),-50%) scaleX(var(--flip,1));filter:drop-shadow(0 0 18px #3d8cff)}}
+@keyframes pk-build{0%,100%{transform:translate(-50%,-50%) scaleX(var(--flip,1)) rotate(0)}50%{transform:translate(-50%,-56%) scaleX(var(--flip,1)) rotate(-4deg)}}
+@keyframes pk-rail{0%,100%{transform:translate(-50%,-50%) scaleX(var(--flip,1))}45%,70%{transform:translate(calc(-50% + 90px),-50%) scaleX(var(--flip,1))}}
+@keyframes pk-sail{0%,100%{transform:translate(-50%,-50%) scaleX(var(--flip,1)) rotate(0)}50%{transform:translate(calc(-50% + 30px),-54%) scaleX(var(--flip,1)) rotate(3deg)}}
+@keyframes pk-fly{0%{transform:translate(-50%,-50%) scaleX(var(--flip,1))}55%{transform:translate(calc(-50% + 40px),-78%) scaleX(var(--flip,1))}100%{transform:translate(calc(-50% + 120px),-130%) scaleX(var(--flip,1)) scale(.7)}}
+@keyframes pk-hover{0%,100%{transform:translate(-50%,-50%) scaleX(var(--flip,1))}50%{transform:translate(-50%,-88%) scaleX(var(--flip,1))}}
+@keyframes pk-launch{0%{transform:translate(-50%,-50%) scaleX(var(--flip,1));opacity:1}100%{transform:translate(-50%,-210%) scaleX(var(--flip,1)) scale(.8);opacity:.35}}
+body.reduce-motion .park-veh,body.reduce-motion .park-veh.doing{animation:none!important}
+@media(prefers-reduced-motion:reduce){.park-veh,.park-veh.doing{animation:none!important}}
+
+.park-top{position:absolute;top:0;left:0;right:0;z-index:10;display:flex;align-items:flex-start;gap:9px;padding:calc(env(safe-area-inset-top,0px) + 11px) 12px 26px;background:linear-gradient(#0a2330d9,#0a233000);color:#fff;pointer-events:none}
+.park-top button{pointer-events:auto}
+.park-back,.park-zoom button{background:#ffffff30;border:1.5px solid #ffffff66;color:#fff;border-radius:14px;min-width:46px;min-height:46px;padding:0 12px;font-size:17px;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);box-shadow:0 3px 10px #05171f4d}
+.park-title{flex:1;min-width:0;display:grid;gap:1px;padding-top:3px;text-shadow:0 2px 8px #05171fcc}
+.park-title strong{font-size:17px}
+.park-title span{font-size:12px;opacity:.9}
+.park-zoom{display:flex;gap:6px}
+
+.park-bottom{position:absolute;left:0;right:0;bottom:0;z-index:10;display:grid;gap:8px;padding:26px 12px calc(env(safe-area-inset-bottom,0px) + 11px);background:linear-gradient(#0a233000,#0a2330e6 46%)}
+.park-status{justify-self:center;max-width:100%;padding:7px 13px;border-radius:12px;background:#103343d9;color:#eaf7ff;font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
+.park-chips{display:flex;gap:7px;overflow-x:auto;padding:2px 0 3px;scrollbar-width:none;-webkit-overflow-scrolling:touch;touch-action:pan-x}
+.park-chips::-webkit-scrollbar{display:none}
+.park-chips button{flex:0 0 auto;padding:9px 13px;border-radius:999px;border:1.5px solid #ffffff59;background:#103343b8;color:#dceff8;font-size:12.5px;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
+.park-chips button.has{background:#ffe9a2;color:#5b4310;border-color:#fff}
+.park-mini{position:relative;height:30px;border-radius:10px;overflow:hidden;border:1.5px solid #ffffff66;background:#10334399;cursor:pointer;box-shadow:0 4px 12px #05171f4d}
+.park-mini img{display:block;width:100%;height:100%;object-fit:cover;opacity:.5;pointer-events:none}
+.park-mini i{position:absolute;top:0;bottom:0;border:2px solid #fff;border-radius:7px;background:#ffffff2e;box-shadow:0 0 0 999px #07202ca8;pointer-events:none}
+.park-hint{position:absolute;left:50%;bottom:calc(env(safe-area-inset-bottom,0px) + 132px);transform:translateX(-50%);z-index:11;max-width:88%;padding:10px 15px;border-radius:14px;background:#0a2330d9;color:#fff;font-size:12.5px;text-align:center;transition:opacity .5s ease;pointer-events:none;box-shadow:0 8px 22px #05171f80}
+.park-empty-card{position:absolute;left:50%;top:46%;transform:translate(-50%,-50%);z-index:11;display:grid;gap:9px;justify-items:center;width:min(92%,340px);padding:20px 20px;border-radius:20px;background:#fffdf4f2;color:#1d4254;text-align:center;box-shadow:0 14px 34px #05171f66}
+.park-empty-card strong{font-size:15.5px;line-height:1.35}
+.park-empty-card span{font-size:13px;color:#4c6b79;line-height:1.5}
+.park-empty-card button{background:#147e82;color:#fff;border-color:#147e82;padding:10px 18px}

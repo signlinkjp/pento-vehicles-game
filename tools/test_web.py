@@ -63,13 +63,13 @@ def main():
 
         check("hero title", "PENTO VEHICLES" in page.inner_text(".hero"))
         check("photos in home", page.eval_on_selector(".hero .vehicle-photo", "i => i.complete && i.naturalWidth > 0"))
-        check("nav 4 buttons", page.eval_on_selector_all(".nav button", "b => b.length") == 4)
+        check("nav 5 buttons", page.eval_on_selector_all(".nav button", "b => b.length") == 5)
 
         # 遊ぶ: 100 vehicles
         page.click(".nav button:nth-child(2)")
         page.wait_for_timeout(300)
         n = page.eval_on_selector_all(".tile", "t => t.length")
-        check("play grid 100 vehicles", n == 100, str(n))
+        check("play grid page 1 of 5 (20 tiles)", n == 20 and "1 / 5" in page.inner_text(".pagination"), f"{n} tiles")
         check("all tile images loaded", page.eval_on_selector_all(".tile img", "a => a.every(i => i.complete && i.naturalWidth > 0)"))
 
         page.screenshot(path=str(SHOTS / "02-play.png"))
@@ -111,8 +111,8 @@ def main():
         # 図鑑 → 詳細
         page.evaluate("go('book')")
         page.wait_for_timeout(150)
-        check("book has 100 tiles", page.eval_on_selector_all(".tile", "t => t.length") == 100)
-        check("book uses 79 sheet images", page.eval_on_selector_all(".tile .sheet-photo", "a => a.length") == 79)
+        check("book lists all 100 in 5 pages", page.eval_on_selector_all(".tile", "t => t.length") == 20 and "1 / 5" in page.inner_text(".pagination"))
+        check("book page shows photo art for every tile", page.eval_on_selector_all(".tile .vehicle-photo", "a => a.length") == 20)
         page.evaluate("detail('rocket')")
         page.wait_for_timeout(200)
         check("detail text", "ロケット" in page.inner_text("main"))
@@ -136,16 +136,62 @@ def main():
         check("pure board fits viewport", page.evaluate("document.documentElement.scrollWidth <= window.innerWidth + 1"))
         page.screenshot(path=str(SHOTS / "03b-pure-board.png"))
 
-        # のりものタウン（未収録なので空表示）
-        page.evaluate("go('town')")
-        page.wait_for_timeout(150)
-        check("town shows 5 zones", page.eval_on_selector_all(".town-zone", "z => z.length") == 5)
-        page.screenshot(path=str(SHOTS / "06-town.png"))
+        # ---- のりものパーク v0.3.4（全画面・切り抜き・ドラッグ／ズーム）
+        page.evaluate("save.clears['car-0']=true; save.clears['bus-0']=true; save.clears['train-0']=true; persist(); go('town')")
+        page.wait_for_timeout(700)
+        check("park is full screen", page.evaluate(
+            "() => { const r = document.querySelector('.park').getBoundingClientRect();"
+            " return Math.abs(r.width - innerWidth) < 2 && Math.abs(r.height - innerHeight) < 2; }"))
+        check("park hides header and nav", page.evaluate(
+            "() => getComputedStyle(document.querySelector('header')).display === 'none'"
+            " && getComputedStyle(document.querySelector('.nav')).display === 'none'"))
+        check("park world is wider than 2 screens", page.evaluate(
+            "() => document.querySelector('#parkWorld').getBoundingClientRect().width > innerWidth * 2"))
+        check("park cut-outs render", page.eval_on_selector_all(
+            ".park-veh img", "a => a.length >= 3 && a.every(i => i.complete && i.naturalWidth > 0)"))
+        check("park cut-outs have transparency", page.evaluate("""async () => {
+            const img = new Image(); img.src = 'assets/cutouts/car.webp';
+            await new Promise(r => { img.onload = r; img.onerror = r; });
+            const c = document.createElement('canvas');
+            c.width = img.naturalWidth; c.height = img.naturalHeight;
+            const x = c.getContext('2d'); x.drawImage(img, 0, 0);
+            const d = x.getImageData(0, 0, 4, 4).data;
+            let a = 0;
+            for (let i = 3; i < d.length; i += 4) a = Math.max(a, d[i]);
+            return a < 40;
+        }"""))
+        check("park uses the bundled rounded font", page.evaluate("document.fonts.check('16px MPlusRound')"))
+        page.screenshot(path=str(SHOTS / "06-park.png"))
+        before = page.evaluate("document.querySelector('#parkWorld').style.transform")
+        page.mouse.move(195, 420)
+        page.mouse.down()
+        page.mouse.move(55, 420, steps=8)
+        page.mouse.up()
+        page.wait_for_timeout(500)
+        after = page.evaluate("document.querySelector('#parkWorld').style.transform")
+        check("drag pans the park", before != after, f"{before[:26]} -> {after[:26]}")
+        page.evaluate("parkZoom(1)")
+        page.wait_for_timeout(500)
+        check("zoom-in works", page.evaluate("PK.s > 1.2"), str(page.evaluate("PK.s")))
+        page.evaluate("parkPin({stopPropagation(){}}, 87)")
+        page.wait_for_timeout(600)
+        check("area jump centres the harbour", page.evaluate(
+            "() => Math.abs(((PK.vw/2 - PK.x) / (PK.s * PK.ww)) * 100 - 87) < 4"))
+        check("minimap shows the viewport window", page.evaluate(
+            "() => parseFloat(document.querySelector('#parkMiniWin').style.width) > 0"))
+        check("park has no page scroll", page.evaluate("document.documentElement.scrollWidth <= innerWidth + 1"))
+        page.screenshot(path=str(SHOTS / "06b-park-harbor.png"))
+        page.evaluate("PK.moved = false; parkTap({stopPropagation(){}}, 'car')")
+        page.wait_for_timeout(300)
+        check("tapping a vehicle shows its job", "乗用車" in page.inner_text("#parkStatus"), page.inner_text("#parkStatus"))
+        page.screenshot(path=str(SHOTS / "06c-park-tap.png"))
+        page.evaluate("go('home')")
+        page.wait_for_timeout(200)
 
         # 設定
         page.evaluate("go('settings')")
         page.wait_for_timeout(150)
-        check("version v0.3.1", "v0.3.1" in page.inner_text("main"))
+        check("version v0.3.4", "v0.3.4" in page.inner_text("main"))
         page.select_option("main select >> nth=0", "en")
         page.wait_for_timeout(200)
         check("english switch", "Settings" in page.inner_text("main") and "Language" in page.inner_text("main"))

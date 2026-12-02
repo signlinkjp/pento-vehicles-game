@@ -4,6 +4,7 @@
 T-MAKS（Sign Link）の PENTO シリーズ第4弾。`PENTO ATLAS` / `PENTO DOGS` / `PENTO CATS` と同じ系統の、
 1台の乗り物のシルエットを5段階の難易度で組み上げるパズルです。
 
+- のりものパーク：集めた乗り物が一つの街で働く全画面マップ（ドラッグ／ピンチで移動・拡大、切り抜き表示）
 - 収録：乗り物 **100種**（陸45・鉄道15・空15・海15・宇宙10）／盤面 **515**
   （100種 × EASY / NORMAL / HARD / EXPERT / MASTER = 500 ＋ 純ペントミノ15面）
 - 言語：日本語・英語（12言語展開は今後）
@@ -22,12 +23,15 @@ T-MAKS（Sign Link）の PENTO シリーズ第4弾。`PENTO ATLAS` / `PENTO DOGS
 | `engine.js` | 盤面生成（シルエットの拡大・ピース分割）・回転・反転・判定 |
 | `pure.js` | 純ペントミノ15面（12種を各1個・60マス）の正解配置 |
 | `app.js` | 画面遷移・ドラッグ＆タップ配置・保存・クイズ・図鑑・タウン・オープニング |
-| `assets/photos/*.webp` | 乗り物ごとの生成画像21枚＋コンタクトシート9枚（100種を領域で表示） |
+| `assets/photos/*.webp` | 乗り物ごとの生成画像21枚＋コンタクトシート9枚（100種を領域で表示）＋パーク背景 `connected-city.webp` |
+| `assets/cutouts/*.webp` | パーク用の透過切り抜き100枚（`tools/make-cutouts.py` で生成） |
+| `assets/fonts/mplus-rounded-*.woff2` | 丸ゴシック M PLUS Rounded 1c のサブセット（UI＋車種解説＋Latin） |
 | `assets/audio/town-theme.wav` | タウンのBGM（ループ・音量16%） |
 | `assets/icon/` | アプリアイコン原画（1024）とスプラッシュ |
 | `sw.js` / `manifest.webmanifest` | Web 版のオフラインキャッシュと PWA 設定 |
 | `tools/make-www.mjs` | リポジトリ直下 → `www/`（iOS が読む場所）を作る。アイコン原画・スプラッシュは同梱しない |
 | `tools/make-icons.py` | アイコン原画 → 1024 / 512 / 192 / 180 とスプラッシュを書き出す |
+| `tools/make-cutouts.py` | 乗り物写真 → パーク用の透過WebP（`--check` で透過率の点検） |
 | `tools/test_web.py` | iPhone サイズのスモークテスト（Chromium・24項目） |
 | `build.py` | 画像を埋め込んだ単体HTML `PENTO-VEHICLES-v0.3.1.html` を作る |
 | `ios/` | Capacitor iOS プロジェクト（`jp.signlink.PentoVehicles`） |
@@ -69,8 +73,19 @@ python3 tools/make-icons.py <原画.png>
 - ビルド番号は `run_number + 100`（`1.0.0` 固定、更新はタグで）。
 - 必要な Secrets（7件）と App Store Connect 側の準備は `docs/ios-setup.md` を参照。
 
-## 現在地（v0.3.1）
+## のりものパーク（v0.3.4）
+
+下部ナビの「パーク」で開く全画面の街。ヘッダーとナビは隠れ、街が画面の高さいっぱいに広がる。
+
+- 1本指ドラッグで移動（慣性あり）、ピンチ／ダブルタップ／＋−ボタンで拡大（0.18〜2.6倍）、ホイールでも可
+- 地区ピンと下部チップ（まちなか・くらしの街・建設現場・駅と鉄道・港・空港・宇宙基地）でジャンプ、下部のミニマップに現在範囲を表示
+- 乗り物は `assets/cutouts/` の透過画像を街に直接配置（写真枠なし）。タップで仕事の吹き出しとアニメーション
+- HARDクリアした車種だけが登場。詳細は `PARK_DESIGN.md`
+- 文字は M PLUS Rounded 1c（SIL OFL）を同梱。`python3 tools/make-cutouts.py` で切り抜きを再生成
+
+## 現在地（v0.3.4）
 
 `STATUS.md` と `EXPANSION_PLAN.md` のとおり、**100種・515盤面は実装済み**（自動検証済み）。
+v0.3.4 でパーク（全画面・切り抜き・ポップ書体）を刷新。
 残りは12言語化、PRO（StoreKit）、図鑑の詳細データ（大きさ・速度・動力・歴史）、
-タウン固有演出（空港の離陸・港の出港・ロケット発射）、生成画像の人手監査です。
+パークの車種別演出（空港の離陸・港の出港・ロケット発射の作り込み）、生成画像の人手監査です。

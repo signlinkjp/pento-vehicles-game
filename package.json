@@ -1,6 +1,6 @@
 {
   "name": "pento-vehicles",
-  "version": "0.3.1",
+  "version": "0.3.4",
   "private": true,
   "type": "module",
   "description": "PENTO VEHICLES — 乗り物図鑑ペントミノパズル（Capacitor 8 / iOS）",

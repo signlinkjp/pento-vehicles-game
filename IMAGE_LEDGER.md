@@ -1,4 +1,4 @@
-# PENTO VEHICLES 画像管理台帳 (v0.3.0)
+# PENTO VEHICLES 画像管理台帳 (v0.3.4)
 
 追加20種の各表示領域は、AI生成した一枚の写真風コンタクトシートを個別に切り出して表示します。画像は実機写真や実在の製品資料ではありません。外部写真素材の転載はありません。生成画像の細部に実在メーカーを連想させる意匠がないか、公開前の人手監査は継続します。
 
@@ -83,3 +83,10 @@
 | asteroidcraft | `assets/photos/remaining-5.webp` | 3, 2 | 本作向けAI生成、外部ライセンスなし。人手監査未完了 |
 | marsascent | `assets/photos/remaining-5.webp` | 4, 2 | 本作向けAI生成、外部ライセンスなし。人手監査未完了 |
 | booster | `assets/photos/remaining-5.webp` | 5, 2 | 本作向けAI生成、外部ライセンスなし。人手監査未完了 |
+
+## v0.3.4 の追加・差し替え
+
+- **パーク用の切り抜き** `assets/cutouts/*.webp`（100枚）: 上の各車種の生成画像から `tools/make-cutouts.py` で背景を透過処理したもの。新しい素材ではなく、同じ生成画像の派生。外部素材の追加はない。
+- **パーク背景** `assets/photos/connected-city.webp`: 本作向けにAI生成した架空の一枚街（1983×793）。実在の土地ではない。
+- **rover の写真差し替え**: `assets/photos/rover.webp` は火星の地表ごしの一枚だったため、同じAI生成機能で背景をスタジオ調（無地グレー）に置き換えた版に差し替えた。車体の意匠は元画像のまま。透過切り抜きもこの版から作っている。
+- **書体** `assets/fonts/mplus-rounded-*.woff2`: M PLUS Rounded 1c（SIL Open Font License 1.1、Google Fonts）。アプリ内の表示文字に合わせてサブセット化した同梱フォント。画像ではないが、ライセンス表記のためここに記す。

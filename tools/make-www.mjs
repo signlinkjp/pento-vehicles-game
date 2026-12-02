@@ -15,6 +15,9 @@ for (const file of ['index.html', 'manifest.webmanifest', 'style.css', 'data.js'
   fs.copyFileSync(path.join(root, file), path.join(www, file));
 }
 fs.cpSync(path.join(root, 'assets', 'photos'), path.join(www, 'assets', 'photos'), { recursive: true });
+// Vehicle cut-outs for the park (transparent silhouettes) and the bundled pop font.
+fs.cpSync(path.join(root, 'assets', 'cutouts'), path.join(www, 'assets', 'cutouts'), { recursive: true });
+fs.cpSync(path.join(root, 'assets', 'fonts'), path.join(www, 'assets', 'fonts'), { recursive: true });
 fs.cpSync(path.join(root, 'assets', 'audio'), path.join(www, 'assets', 'audio'), { recursive: true });
 
 const count = (p) =>
