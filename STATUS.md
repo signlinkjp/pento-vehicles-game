@@ -1,9 +1,9 @@
-# PENTO VEHICLES v0.2.0 development preview
+# PENTO VEHICLES v0.3.1 development preview
 
-- 21 vehicle types / 100 planned; 105 puzzle boards / 515 planned; 21 unique representative AI-generated images / 100 planned.
-- Existing stage data, stage IDs, localStorage key and completion records remain compatible with v0.1.1.
-- Added 21 WebP photos in home, selection, encyclopedia, success and quiz; Vehicle Town zones and motion for collected vehicles; manifest, icon and pre-cache service worker.
-- Town has basic generic movement and tone only; airport takeoff, port departure, rocket launch and distinct sound effects remain future work.
-- Japanese and English UI only; 12 language goal outstanding. 100 types, 15 pure pentomino boards, comprehensive encyclopedia and Pro entitlement outstanding.
-- Source is prepared for free HTTPS static hosting. No public URL has been issued. iPhone real device and WebKit browser validation outstanding. Browser storage and offline behavior require hosted-origin verification.
+- 100 vehicle types (45 land / 15 rail / 15 air / 15 sea / 10 space) and 515 boards: 500 vehicle boards (5 levels each) plus 15 pure-pentomino boards of 60 cells (12 pieces, each used once).
+- Existing stage data, stage IDs, localStorage key and completion records remain compatible with v0.2.1 (the 21 original shapes are byte-identical).
+- Added 20 AI-generated contact-sheet vehicles, 9 air/sea/space sheet vehicles, 50 remaining contact-sheet vehicles, an opening cutout animation, a looping town BGM (`assets/audio/town-theme.wav`) and a pure-pentomino mode.
+- Japanese and English UI only; 12 language goal outstanding. Comprehensive encyclopedia data (size, speed, power, history), Pro entitlement and StoreKit are outstanding.
+- Vehicle park keeps generic motion plus single tones; airport takeoff, port departure and rocket launch remain future work.
+- All vehicle images are AI-generated reference depictions, not photographs of real products. Trademark/accuracy review by a person is still outstanding (`IMAGE_LEDGER.md`).
 - No purchases or charges. Existing DOG, CATS and ATLAS source trees untouched.

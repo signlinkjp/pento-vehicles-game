@@ -1,4 +1,4 @@
-# PENTO VEHICLES — iOS / TestFlight 準備メモ（2026-12-02）
+# PENTO VEHICLES — iOS / TestFlight 準備メモ（2026-12-03 更新）
 
 Capacitor 8.6.2（SPM）で iOS 化。Bundle ID は `jp.signlink.PentoVehicles`。
 
@@ -22,6 +22,9 @@ Capacitor 8.6.2（SPM）で iOS 化。Bundle ID は `jp.signlink.PentoVehicles`�
 - App Store 用プロビジョニングプロファイル `PentoVehicles App Store CI`（id `24ZT45PG8G` / UUID `703b5bcd-4be3-4201-8715-0ccb68492d66`）
 - 既存の Apple Distribution 証明書 `9NQH4S4YRU`（Team `TGBNH8WJV6`、2027-12-02 まで）を利用
 - IPA 検証ビルド：Run `46910790008`（`signing=manual` / `upload=no`）全ステップ success、IPA 6,902,917 bytes
+- **App レコード作成済み**：App ID `6842032269`（`PENTO VEHICLES`）
+- 内部グループ `PENTO VEHICLES 内部`（`3c7364a1-2c17-4c41-aafc-c6db7144c8f7`、`hasAccessToAllBuilds=true`）
+- 配信済みビルド：Build `104`（`1.0.0`、Run `46912138710`、`VALID`）
 
 ## GitHub Secrets（7件）
 
@@ -35,7 +38,7 @@ Capacitor 8.6.2（SPM）で iOS 化。Bundle ID は `jp.signlink.PentoVehicles`�
 
 `IOS_PROVISIONING_PROFILE_BASE64` は任意（未登録でも Xcode が ASC キーで同名プロファイルを取得する）。
 
-## トモアキさんが App Store Connect で行うこと
+## 参考：App レコード作成の記録（2026-12-02 完了）
 
 マイApp →「＋」→ 新規App
 

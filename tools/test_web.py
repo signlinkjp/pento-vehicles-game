@@ -46,7 +46,13 @@ def main():
         page = ctx.new_page()
         errors = []
         page.on("pageerror", lambda e: errors.append(str(e)))
-        page.on("console", lambda m: errors.append("console:" + m.text) if m.type == "error" else None)
+        page.on(
+            "console",
+            lambda m: errors.append("console:" + m.text)
+            # ヘッドレス環境には音声デバイスが無く、WebAudio が必ず失敗する。アプリ側のエラーではないので除外する。
+            if m.type == "error" and "AudioContext" not in m.text
+            else None,
+        )
 
         page.goto(f"http://127.0.0.1:{PORT}/index.html", wait_until="load")
         check("title", page.title() == "PENTO VEHICLES", page.title())
@@ -59,19 +65,20 @@ def main():
         check("photos in home", page.eval_on_selector(".hero .vehicle-photo", "i => i.complete && i.naturalWidth > 0"))
         check("nav 4 buttons", page.eval_on_selector_all(".nav button", "b => b.length") == 4)
 
-        # 遊ぶ: 21 vehicles
+        # 遊ぶ: 100 vehicles
         page.click(".nav button:nth-child(2)")
-        page.wait_for_timeout(200)
+        page.wait_for_timeout(300)
         n = page.eval_on_selector_all(".tile", "t => t.length")
-        check("play grid 21 vehicles", n == 21, str(n))
-        check("all tiles have photos", page.eval_on_selector_all(".tile img", "a => a.every(i => i.complete && i.naturalWidth > 0)"))
+        check("play grid 100 vehicles", n == 100, str(n))
+        check("all tile images loaded", page.eval_on_selector_all(".tile img", "a => a.every(i => i.complete && i.naturalWidth > 0)"))
+
         page.screenshot(path=str(SHOTS / "02-play.png"))
 
         # フィルタ: 鉄道
         page.evaluate("setFilter('鉄道')")
         page.wait_for_timeout(150)
         n2 = page.eval_on_selector_all(".tile", "t => t.length")
-        check("filter rail = 3", n2 == 3, str(n2))
+        check("filter rail = 15", n2 == 15, str(n2))
         page.evaluate("setFilter('all')")
 
         # バスを選び EASY を開始
@@ -104,7 +111,8 @@ def main():
         # 図鑑 → 詳細
         page.evaluate("go('book')")
         page.wait_for_timeout(150)
-        check("book has 21 tiles", page.eval_on_selector_all(".tile", "t => t.length") == 21)
+        check("book has 100 tiles", page.eval_on_selector_all(".tile", "t => t.length") == 100)
+        check("book uses 79 sheet images", page.eval_on_selector_all(".tile .sheet-photo", "a => a.length") == 79)
         page.evaluate("detail('rocket')")
         page.wait_for_timeout(200)
         check("detail text", "ロケット" in page.inner_text("main"))
@@ -116,6 +124,18 @@ def main():
         check("quiz options 4", page.eval_on_selector_all("main .grid button", "b => b.length") == 4)
         page.screenshot(path=str(SHOTS / "05-quiz.png"))
 
+        # 純ペントミノ15面
+        page.evaluate("go('pure')")
+        page.wait_for_timeout(200)
+        check("pure page 15 boards", page.eval_on_selector_all(".tile", "t => t.length") == 15)
+        page.evaluate("start('pentomino-01',0)")
+        page.wait_for_timeout(400)
+        pcells = page.eval_on_selector_all("#board .cell", "c => c.length")
+        ppieces = page.eval_on_selector_all("#tray .piece", "t => t.length")
+        check("pure board 60 cells / 12 pieces", pcells == 60 and ppieces == 12, f"{pcells} / {ppieces}")
+        check("pure board fits viewport", page.evaluate("document.documentElement.scrollWidth <= window.innerWidth + 1"))
+        page.screenshot(path=str(SHOTS / "03b-pure-board.png"))
+
         # のりものタウン（未収録なので空表示）
         page.evaluate("go('town')")
         page.wait_for_timeout(150)
@@ -125,7 +145,7 @@ def main():
         # 設定
         page.evaluate("go('settings')")
         page.wait_for_timeout(150)
-        check("version v0.2.1", "v0.2.1" in page.inner_text("main"))
+        check("version v0.3.1", "v0.3.1" in page.inner_text("main"))
         page.select_option("main select >> nth=0", "en")
         page.wait_for_timeout(200)
         check("english switch", "Settings" in page.inner_text("main") and "Language" in page.inner_text("main"))
