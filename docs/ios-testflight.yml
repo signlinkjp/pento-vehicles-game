@@ -87,7 +87,8 @@ jobs:
           test -f www/engine.js
           test -f www/app.js
           test -d www/assets/photos
-          test -f www/assets/icon/icon-1024.png
+          test -f www/icon-192.png
+          test -f www/icon-512.png
           grep -q "PENTO VEHICLES" www/index.html
           echo "www/ files: $(find www -type f | wc -l)"
 
