@@ -18,9 +18,10 @@ Capacitor 8.6.2（SPM）で iOS 化。Bundle ID は `jp.signlink.PentoVehicles`�
 
 ## App Store Connect
 
-- Bundle ID `jp.signlink.PentoVehicles`（platform IOS、`IN_APP_PURCHASE` 有効）
-- App Store 用プロビジョニングプロファイル `PentoVehicles App Store CI`
-- 既存の Apple Distribution 証明書 `9NQH4S4YRU`（Team `TGBNH8WJV6`）を利用
+- Bundle ID `jp.signlink.PentoVehicles`（ASC id `5GZ97WSTWH`、name `PentoVehicles`、seed `TGBNH8WJV6`、platform は UNIVERSAL で返る、`IN_APP_PURCHASE` 有効）
+- App Store 用プロビジョニングプロファイル `PentoVehicles App Store CI`（id `24ZT45PG8G` / UUID `703b5bcd-4be3-4201-8715-0ccb68492d66`）
+- 既存の Apple Distribution 証明書 `9NQH4S4YRU`（Team `TGBNH8WJV6`、2027-12-02 まで）を利用
+- IPA 検証ビルド：Run `46909865323`（`signing=manual` / `upload=no`）全ステップ success、IPA 10,096,938 bytes
 
 ## GitHub Secrets（7件）
 
@@ -48,4 +49,7 @@ Capacitor 8.6.2（SPM）で iOS 化。Bundle ID は `jp.signlink.PentoVehicles`�
 | ユーザアクセス | フルアクセス |
 
 そのあと GitHub → Actions →「PENTO VEHICLES iOS TestFlight」→ Run workflow（`signing=manual` / `upload=yes`）。
-15分ほどで TestFlight にビルドが並ぶ。
+15分ほどで TestFlight にビルドが並ぶ（版 1.0.0、ビルド番号は run_number + 100）。
+
+App レコードが無い状態では `upload=yes` の altool が弾かれるので、必ず先に上の新規Appを作る。
+検証用の `upload=no` は App レコード無しでも通る（実測 Run `46909865323`）。
