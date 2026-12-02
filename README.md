@@ -23,7 +23,7 @@ T-MAKS（Sign Link）の PENTO シリーズ第4弾。`PENTO ATLAS` / `PENTO DOGS
 | `assets/photos/*.webp` | 乗り物ごとのオリジナル生成画像（21枚） |
 | `assets/icon/` | アプリアイコン原画（1024）とスプラッシュ |
 | `sw.js` / `manifest.webmanifest` | Web 版のオフラインキャッシュと PWA 設定 |
-| `tools/make-www.mjs` | リポジトリ直下 → `www/`（iOS が読む場所）を作る |
+| `tools/make-www.mjs` | リポジトリ直下 → `www/`（iOS が読む場所）を作る。アイコン原画・スプラッシュは同梱しない |
 | `tools/make-icons.py` | アイコン原画 → 1024 / 512 / 192 / 180 とスプラッシュを書き出す |
 | `tools/test_web.py` | iPhone サイズのスモークテスト（Chromium） |
 | `build.py` | 画像を埋め込んだ単体HTML `PENTO-VEHICLES-v0.2.1.html` を作る |

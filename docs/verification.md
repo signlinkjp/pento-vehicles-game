@@ -39,13 +39,13 @@
 | 項目 | 結果 |
 |---|---|
 | ワークフロー | `.github/workflows/ios-testflight.yml`（`docs/ios-testflight.yml` と同一）`runs-on: macos-26`・`workflow_dispatch` のみ |
-| Run | `46909865323`（`signing=manual` / `upload=no`）**全ステップ success** |
-| IPA | artifact `pento-vehicles-ipa`（10,096,938 bytes） |
-| IPA 実測 | `CFBundleIdentifier=jp.signlink.PentoVehicles` / `CFBundleDisplayName=PENTO VEHICLES` / `1.0.0` / build **102**（run_number 2 + 100）/ `CFBundleDevelopmentRegion=ja` / `UIRequiresFullScreen=true` / iPhone は縦のみ / `MinimumOSVersion=15.0` / `ITSAppUsesNonExemptEncryption=false` |
+| Run | `46910790008`（`signing=manual` / `upload=no`）**全ステップ success**（初回成功は `46909865323`、最終版は www を絞った再ビルド） |
+| IPA | artifact `pento-vehicles-ipa`（**6,902,917 bytes**。アイコン原画・スプラッシュを www から外して 10.1MB → 6.9MB） |
+| IPA 実測 | `CFBundleIdentifier=jp.signlink.PentoVehicles` / `CFBundleDisplayName=PENTO VEHICLES` / `1.0.0` / build **103**（run_number 3 + 100）/ `CFBundleDevelopmentRegion=ja` / `UIRequiresFullScreen=true` / iPhone は縦のみ / `MinimumOSVersion=15.0` / `ITSAppUsesNonExemptEncryption=false` |
 | プロファイル | `PentoVehicles App Store CI`（UUID `703b5bcd-4be3-4201-8715-0ccb68492d66`） |
 | アイコン | `AppIcon60x60@2x.png` を CgBI 展開して目視 → 正式アイコン②であることを確認 |
 | スプラッシュ | `Assets.car` に `Splash` を含む（LaunchScreen は Splash を scaleAspectFill で表示） |
-| Web 同梱 | `Payload/App.app/public/` に 42ファイル。`app.js` の SHA-256 がリポジトリと一致 |
+| Web 同梱 | `Payload/App.app/public/` に 36ファイル（`assets/icon` は同梱せず）。`app.js` の SHA-256 がリポジトリと一致 |
 | 公開URL | `https://signlinkjp.github.io/pento-vehicles-game/` **200** / `privacy.html` **200** |
 
 ### 1回目（Run 46908740380）の失敗と原因
