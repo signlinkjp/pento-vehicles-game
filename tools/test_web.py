@@ -145,6 +145,11 @@ def main():
         check("MASTER -> PRO", "PENTO VEHICLES PRO" in adv)
 
         # ---- PRO purchase (web preview, never a charge) ----
+        pro_items = page.locator(".pro-list li")
+        check("PRO lists four benefits", pro_items.count() == 4, str(pro_items.count()))
+        pro_text_all = page.inner_text("main")
+        check("PRO collection benefit", "コレクション解放" in pro_text_all)
+        check("PRO no photo-book claim", "図鑑の写真100枚" not in pro_text_all and "図鑑のすべて" not in pro_text_all)
         check("pro price", "¥200" in page.inner_text("main"))
         check("buy button", page.locator("button", has_text="PROを購入").count() == 1)
         page.click("button:has-text('PROを購入')")

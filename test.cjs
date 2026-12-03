@@ -129,6 +129,17 @@ expect('all tr() keys translated', i18nErrors.length === 0, i18nErrors.slice(0, 
 const keySets = langs.slice(2).map((lang) => Object.keys(locales[lang]).sort().join('\n'));
 expect('same key set in every language', new Set(keySets).size === 1);
 
+/* ---------- 4b. PRO copy matches what the app actually does ---------- */
+const PRO_COPY = [
+  '上級（MASTER）ステージ100面',
+  'ハード／上級クリアでコレクション解放＆パークが賑やかに！',
+  '中級ステージもPROですぐに解放',
+  '広告なし・追加課金なし',
+];
+for (const line of PRO_COPY) expect('PRO copy: ' + line, appSrc.includes(line));
+expect('no whole-book PRO claim', !appSrc.includes('図鑑の写真100枚すべて') && !appSrc.includes('図鑑のすべてを解放'));
+expect('book stays free', appSrc.includes("mode==='collection'&&!collected(v)") && appSrc.includes('function collected(v){return proOn()'));
+
 /* ---------- 5. no real brand or trademark in vehicle names ---------- */
 const BRANDS = [
   'toyota', 'honda', 'nissan', 'mercedes', 'benz', 'bmw', 'audi', 'porsche', 'ferrari',
