@@ -144,3 +144,5 @@ body.reduce-motion .park-veh,body.reduce-motion .park-veh.doing{animation:none!i
 .settings-about p{font-size:14px}
 .setting-row{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
 .setting-row select{min-width:190px;min-height:44px}
+@media(min-width:820px){main{max-width:1000px}.grid{grid-template-columns:repeat(3,minmax(0,1fr))}.hero .vehicle-photo{height:300px}.hero svg{height:260px}.panel{padding:22px}.pro-price{font-size:36px}}
+@media(min-height:760px) and (max-width:819px){body.playing .game-panel{min-height:calc(100dvh - 96px);display:flex;flex-direction:column}body.playing #tray{flex:1 1 auto;align-content:start}body.playing .game-help{margin-top:auto}}
