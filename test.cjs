@@ -137,7 +137,7 @@ const PRO_COPY = [
   '広告なし・追加課金なし',
 ];
 for (const line of PRO_COPY) expect('PRO copy: ' + line, appSrc.includes(line));
-expect('no whole-book PRO claim', !appSrc.includes('図鑑の写真100枚すべて') && !appSrc.includes('図鑑のすべてを解放'));
+expect('no whole-book PRO claim', !appSrc.includes('図鑑の写真100枚すべて') && !appSrc.includes('図鑑のすべてを解放') && !appSrc.includes('図鑑が解放'));
 expect('book stays free', appSrc.includes("mode==='collection'&&!collected(v)") && appSrc.includes('function collected(v){return proOn()'));
 
 /* ---------- 5. no real brand or trademark in vehicle names ---------- */

@@ -268,7 +268,7 @@ async function buyPro(){
   if(PentoPro.state.busy)return;
   proNote='';
   const r=await PentoPro.purchase(save.lang);
-  if(r&&r.entitled){save.pro=true;persist();proNote=tr('PROを購入しました。上級ステージと図鑑が解放されました。','PRO unlocked. Advanced stages and the whole book are open.');}
+  if(r&&r.entitled){save.pro=true;persist();proNote=tr('PROを購入しました。上級ステージとコレクションが解放されました。','PRO unlocked. Advanced stages and the collection are open.');}
   else if(r&&r.status==='cancelled')proNote=tr('購入をキャンセルしました。','Purchase cancelled.');
   else if(r&&r.status==='pending')proNote=tr('購入の承認待ちです。承認後に自動で解放されます。','Purchase pending. It will unlock after approval.');
   else proNote=tr('購入を確認できませんでした。もう一度お試しください。','The purchase could not be verified. Please try again.');
