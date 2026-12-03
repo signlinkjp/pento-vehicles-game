@@ -11,7 +11,7 @@ const www = path.join(root, 'www');
 fs.rmSync(www, { recursive: true, force: true });
 fs.mkdirSync(www, { recursive: true });
 
-for (const file of ['index.html', 'manifest.webmanifest', 'style.css', 'data.js', 'engine.js', 'pure.js', 'app.js', 'sw.js', 'icon-192.png', 'icon-512.png', 'icon-180.png']) {
+for (const file of ['index.html', 'manifest.webmanifest', 'style.css', 'data.js', 'engine.js', 'pure.js', 'locales.js', 'progression.js', 'pro.js', 'app.js', 'sw.js', 'privacy.html', 'icon-192.png', 'icon-512.png', 'icon-180.png']) {
   fs.copyFileSync(path.join(root, file), path.join(www, file));
 }
 fs.cpSync(path.join(root, 'assets', 'photos'), path.join(www, 'assets', 'photos'), { recursive: true });

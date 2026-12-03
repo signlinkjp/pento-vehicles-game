@@ -1,6 +1,8 @@
 import UIKit
 import Capacitor
 
+/* Root is VehiclesBridgeViewController (AppDelegate.swift), whose
+   `capacitorDidLoad()` hands the StoreKit plugin to the bridge. */
 class SceneDelegate: UIResponder, UIWindowSceneDelegate {
     var window: UIWindow?
 
@@ -8,7 +10,7 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate {
         guard let windowScene = scene as? UIWindowScene else { return }
 
         window = UIWindow(windowScene: windowScene)
-        window?.rootViewController = CAPBridgeViewController()
+        window?.rootViewController = VehiclesBridgeViewController()
         window?.makeKeyAndVisible()
 
         SceneDelegateProxy.shared.scene(scene, willConnectTo: session, options: connectionOptions)

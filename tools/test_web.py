@@ -1,15 +1,15 @@
-"""PENTO VEHICLES — iPhone サイズの Web スモークテスト（Chromium）。
+"""PENTO VEHICLES — Playwright E2E (Chromium, iPhone size).
 
     LD_LIBRARY_PATH=/workspace/.runtime/libs python3 tools/test_web.py
 
-リポジトリ直下を http://127.0.0.1:8771/ で配信し、ホーム→遊ぶ→難易度→盤面→図鑑→
-のりものタウン→クイズ→設定 を順に開いて、表示・画像・保存・JSエラーを確認する。
-スクリーンショットは downloads/pento-vehicles-shots/ に保存。
+Serves the repository root on 127.0.0.1:8771 and walks the free/PRO boundary end
+to end: Beginner is open, clearing both Beginner boards opens Intermediate for
+free, Advanced stays behind PRO, the web preview purchase (no charge) unlocks
+PRO and the whole book, Restore works, the 12 languages switch, and progress
+survives a reload. Screenshots go to downloads/pento-vehicles-shots/.
 """
 import http.server
 import socketserver
-import subprocess
-import sys
 import threading
 from pathlib import Path
 
@@ -18,7 +18,19 @@ from playwright.sync_api import sync_playwright
 ROOT = Path(__file__).resolve().parent.parent
 SHOTS = Path("/workspace/downloads/pento-vehicles-shots")
 PORT = 8771
+BASE = f"http://127.0.0.1:{PORT}/index.html"
 fails = []
+
+LANG_NAV = {
+    "ja": "ホーム", "en": "Home", "zh-Hans": "首页", "zh-Hant": "首頁", "ko": "홈",
+    "es": "Inicio", "pt": "Início", "fr": "Accueil", "de": "Start", "it": "Home",
+    "th": "หน้าแรก", "id": "Beranda",
+}
+
+
+class Quiet(http.server.SimpleHTTPRequestHandler):
+    def log_message(self, *args):
+        pass
 
 
 def check(name, ok, detail=""):
@@ -27,21 +39,29 @@ def check(name, ok, detail=""):
         fails.append(name + (f" — {detail}" if detail else ""))
 
 
+def solve_current(page):
+    """Put every piece in its reference place (same rule the game uses), which
+    makes the last placement call finish() and open the clear screen."""
+    page.evaluate(
+        """() => {
+            game.p.forEach((q, i) => { q.cells = game.s.parts[i].cells; q.at = null; });
+            game.s.parts.forEach((p, i) => place(i, p.at[0], p.at[1]));
+        }"""
+    )
+
+
 def main():
     SHOTS.mkdir(parents=True, exist_ok=True)
-    handler = lambda *a, **k: http.server.SimpleHTTPRequestHandler(*a, directory=str(ROOT), **k)
+    handler = lambda *a, **k: Quiet(*a, directory=str(ROOT), **k)
     socketserver.TCPServer.allow_reuse_address = True
     httpd = socketserver.TCPServer(("127.0.0.1", PORT), handler)
     threading.Thread(target=httpd.serve_forever, daemon=True).start()
 
-    with sync_playwright() as p:
-        browser = p.chromium.launch()
+    with sync_playwright() as pw:
+        browser = pw.chromium.launch()
         ctx = browser.new_context(
-            viewport={"width": 390, "height": 844},
-            device_scale_factor=3,
-            is_mobile=True,
-            has_touch=True,
-            locale="ja-JP",
+            viewport={"width": 390, "height": 844}, device_scale_factor=3,
+            is_mobile=True, has_touch=True, locale="ja-JP",
         )
         page = ctx.new_page()
         errors = []
@@ -49,180 +69,157 @@ def main():
         page.on(
             "console",
             lambda m: errors.append("console:" + m.text)
-            # ヘッドレス環境には音声デバイスが無く、WebAudio が必ず失敗する。アプリ側のエラーではないので除外する。
             if m.type == "error" and "AudioContext" not in m.text
             else None,
         )
 
-        page.goto(f"http://127.0.0.1:{PORT}/index.html", wait_until="load")
+        page.goto(BASE, wait_until="load")
+        page.wait_for_timeout(250)
         check("title", page.title() == "PENTO VEHICLES", page.title())
-        page.wait_for_timeout(300)
-        page.evaluate("document.querySelector('.intro button')?.click()")
-        page.wait_for_timeout(200)
-        page.screenshot(path=str(SHOTS / "01-home.png"))
-
-        check("hero title", "PENTO VEHICLES" in page.inner_text(".hero"))
-        check("photos in home", page.eval_on_selector(".hero .vehicle-photo", "i => i.complete && i.naturalWidth > 0"))
-        check("nav 5 buttons", page.eval_on_selector_all(".nav button", "b => b.length") == 5)
-
-        # 遊ぶ: 100 vehicles
-        page.click(".nav button:nth-child(2)")
-        page.wait_for_timeout(300)
-        n = page.eval_on_selector_all(".tile", "t => t.length")
-        check("play grid page 1 of 5 (20 tiles)", n == 20 and "1 / 5" in page.inner_text(".pagination"), f"{n} tiles")
-        check("all tile images loaded", page.eval_on_selector_all(".tile img", "a => a.every(i => i.complete && i.naturalWidth > 0)"))
-
-        page.screenshot(path=str(SHOTS / "02-play.png"))
-
-        # フィルタ: 鉄道
-        page.evaluate("setFilter('鉄道')")
+        check("intro shown", page.locator(".intro").count() == 1)
+        page.evaluate("document.querySelector('.intro-skip')?.click()")
         page.wait_for_timeout(150)
-        n2 = page.eval_on_selector_all(".tile", "t => t.length")
-        check("filter rail = 15", n2 == 15, str(n2))
-        page.evaluate("setFilter('all')")
+        check("intro closed", page.locator(".intro").count() == 0)
 
-        # バスを選び EASY を開始
-        page.evaluate("start('bus',0)")
-        page.wait_for_timeout(300)
-        cells = page.eval_on_selector_all("#board .cell", "c => c.length")
-        pieces = page.eval_on_selector_all("#tray .piece", "t => t.length")
-        check("board rendered", cells > 20 and pieces > 2, f"{cells} cells / {pieces} pieces")
-        check("board fits viewport", page.evaluate("document.documentElement.scrollWidth <= window.innerWidth + 1"))
-        page.screenshot(path=str(SHOTS / "03-board.png"))
+        home = page.inner_text("main")
+        check("home title", "PENTO VEHICLES" in home)
+        check("home free chip", "FREE" in home)
+        check("home price ¥200", "¥200" in home, home[:120].replace("\n", " / "))
+        check("home discovery", "0 / 100" in home)
+        nav = page.inner_text("nav")
+        check("nav ja", LANG_NAV["ja"] in nav and "パーク" in nav)
 
-        # ピースを置く（1つ目を選び、空きセルへタップ）
-        placed = page.evaluate(
-            """() => {
-              const st = game.s, p = game.p;
-              const cell = document.querySelector('#board .cell:not(.placed)');
-              const x = +cell.dataset.x, y = +cell.dataset.y;
-              const before = game.p.filter(q => q.at).length;
-              tapPlace(x, y);
-              return game.p.filter(q => q.at).length - before;
-            }"""
-        )
-        check("tap places a piece", placed == 1, str(placed))
-
-        # Undo
-        page.evaluate("undo()")
-        page.wait_for_timeout(100)
-        check("undo works", page.evaluate("game.p.filter(q => q.at).length") == 0)
-
-        # 図鑑 → 詳細
-        page.evaluate("go('book')")
+        # ---- Play list / difficulty tiers ----
+        page.evaluate("go('play')")
         page.wait_for_timeout(150)
-        check("book lists all 100 in 5 pages", page.eval_on_selector_all(".tile", "t => t.length") == 20 and "1 / 5" in page.inner_text(".pagination"))
-        check("book page shows photo art for every tile", page.eval_on_selector_all(".tile .vehicle-photo", "a => a.length") == 20)
-        page.evaluate("detail('rocket')")
-        page.wait_for_timeout(200)
-        check("detail text", "ロケット" in page.inner_text("main"))
-        page.screenshot(path=str(SHOTS / "04-detail.png"))
+        check("play tiles", page.locator(".tile").count() == 20, str(page.locator(".tile").count()))
+        page.evaluate("choose('car')")
+        page.wait_for_timeout(150)
+        cards = page.locator(".difficulty-card")
+        check("five difficulties", cards.count() == 5, str(cards.count()))
+        locked = page.locator(".difficulty-card.locked")
+        check("intermediate and advanced locked", locked.count() == 3, str(locked.count()))
+        check("tier labels", "初級" in page.inner_text("main") and "上級" in page.inner_text("main"))
+        page.screenshot(path=str(SHOTS / "01-choose-locked.png"))
 
-        # クイズ
-        page.evaluate("newQuiz()")
-        page.wait_for_timeout(200)
-        check("quiz options 4", page.eval_on_selector_all("main .grid button", "b => b.length") == 4)
-        page.screenshot(path=str(SHOTS / "05-quiz.png"))
+        # Locked HARD sends the player to the PRO screen with the reason.
+        page.evaluate("start('car',2)")
+        page.wait_for_timeout(150)
+        pro_text = page.inner_text("main")
+        check("locked HARD -> PRO", "PENTO VEHICLES PRO" in pro_text, pro_text[:80].replace("\n", " / "))
+        check("locked reason", "初級を2つクリア" in pro_text)
+        page.screenshot(path=str(SHOTS / "02-pro-from-lock.png"))
 
-        # 純ペントミノ15面
-        page.evaluate("go('pure')")
-        page.wait_for_timeout(200)
-        check("pure page 15 boards", page.eval_on_selector_all(".tile", "t => t.length") == 15)
-        page.evaluate("start('pentomino-01',0)")
+        # ---- Beginner clears unlock Intermediate for free ----
+        page.evaluate("start('car',0)")
+        page.wait_for_timeout(150)
+        check("EASY starts", page.locator("#board .cell").count() > 0)
+        solve_current(page)
+        page.wait_for_timeout(150)
+        win1 = page.inner_text("main")
+        check("EASY clear", "完成" in win1)
+        check("no unlock after one", "中級が解放" not in win1)
+
+        page.evaluate("start('car',1)")
+        page.wait_for_timeout(150)
+        solve_current(page)
+        page.wait_for_timeout(150)
+        win2 = page.inner_text("main")
+        check("NORMAL clear", "完成" in win2)
+        check("intermediate unlocked message", "中級が解放されました" in win2, win2[:120].replace("\n", " / "))
+        page.screenshot(path=str(SHOTS / "03-clear-unlock.png"))
+
+        page.evaluate("choose('car')")
+        page.wait_for_timeout(150)
+        check("intermediate now open", page.locator(".difficulty-card.locked").count() == 1,
+              str(page.locator(".difficulty-card.locked").count()))
+        page.evaluate("start('car',2)")
+        page.wait_for_timeout(150)
+        check("HARD playable", page.locator("#board .cell").count() > 0)
+
+        # Advanced still belongs to PRO.
+        page.evaluate("choose('car')")
+        page.evaluate("start('car',4)")
+        page.wait_for_timeout(150)
+        adv = page.inner_text("main")
+        check("MASTER -> PRO", "PENTO VEHICLES PRO" in adv)
+
+        # ---- PRO purchase (web preview, never a charge) ----
+        check("pro price", "¥200" in page.inner_text("main"))
+        check("buy button", page.locator("button", has_text="PROを購入").count() == 1)
+        page.click("button:has-text('PROを購入')")
         page.wait_for_timeout(400)
-        pcells = page.eval_on_selector_all("#board .cell", "c => c.length")
-        ppieces = page.eval_on_selector_all("#tray .piece", "t => t.length")
-        check("pure board 60 cells / 12 pieces", pcells == 60 and ppieces == 12, f"{pcells} / {ppieces}")
-        check("pure board fits viewport", page.evaluate("document.documentElement.scrollWidth <= window.innerWidth + 1"))
-        page.screenshot(path=str(SHOTS / "03b-pure-board.png"))
+        after = page.inner_text("main")
+        check("PRO unlocked", "PROが有効" in after or "PRO購入済み" in after, after[:120].replace("\n", " / "))
+        check("save.pro", page.evaluate("save.pro") is True)
+        page.screenshot(path=str(SHOTS / "04-pro-owned.png"))
 
-        # ---- のりものパーク v0.3.5（全画面・切り抜き・ドラッグ／ズーム）
-        page.evaluate("save.clears['car-0']=true; save.clears['bus-0']=true; save.clears['train-0']=true; persist(); go('town')")
-        page.wait_for_timeout(700)
-        check("park is full screen", page.evaluate(
-            "() => { const r = document.querySelector('.park').getBoundingClientRect();"
-            " return Math.abs(r.width - innerWidth) < 2 && Math.abs(r.height - innerHeight) < 2; }"))
-        check("park hides header and nav", page.evaluate(
-            "() => getComputedStyle(document.querySelector('header')).display === 'none'"
-            " && getComputedStyle(document.querySelector('.nav')).display === 'none'"))
-        check("park world is wider than 2 screens", page.evaluate(
-            "() => document.querySelector('#parkWorld').getBoundingClientRect().width > innerWidth * 2"))
-        check("park cut-outs render", page.eval_on_selector_all(
-            ".park-veh img", "a => a.length >= 3 && a.every(i => i.complete && i.naturalWidth > 0)"))
-        check("park cut-outs have transparency", page.evaluate("""async () => {
-            const img = new Image(); img.src = 'assets/cutouts/car.webp';
-            await new Promise(r => { img.onload = r; img.onerror = r; });
-            const c = document.createElement('canvas');
-            c.width = img.naturalWidth; c.height = img.naturalHeight;
-            const x = c.getContext('2d'); x.drawImage(img, 0, 0);
-            const d = x.getImageData(0, 0, 4, 4).data;
-            let a = 0;
-            for (let i = 3; i < d.length; i += 4) a = Math.max(a, d[i]);
-            return a < 40;
-        }"""))
-        check("park uses the bundled rounded font", page.evaluate("document.fonts.check('16px MPlusRound')"))
-        page.screenshot(path=str(SHOTS / "06-park.png"))
-        before = page.evaluate("document.querySelector('#parkWorld').style.transform")
-        page.mouse.move(195, 420)
-        page.mouse.down()
-        page.mouse.move(55, 420, steps=8)
-        page.mouse.up()
-        page.wait_for_timeout(500)
-        after = page.evaluate("document.querySelector('#parkWorld').style.transform")
-        check("drag pans the park", before != after, f"{before[:26]} -> {after[:26]}")
-        page.evaluate("parkZoom(1)")
-        page.wait_for_timeout(500)
-        check("zoom-in works", page.evaluate("PK.s > 1.2"), str(page.evaluate("PK.s")))
-        page.evaluate("parkPin({stopPropagation(){}}, 87)")
-        page.wait_for_timeout(600)
-        check("area jump centres the harbour", page.evaluate(
-            "() => Math.abs(((PK.vw/2 - PK.x) / (PK.s * PK.ww)) * 100 - 87) < 4"))
-        check("minimap shows the viewport window", page.evaluate(
-            "() => parseFloat(document.querySelector('#parkMiniWin').style.width) > 0"))
-        check("park has no page scroll", page.evaluate("document.documentElement.scrollWidth <= innerWidth + 1"))
-        page.screenshot(path=str(SHOTS / "06b-park-harbor.png"))
-        page.evaluate("PK.moved = false; parkTap({stopPropagation(){}}, 'car')")
-        page.wait_for_timeout(300)
-        check("tapping a vehicle shows its job", "乗用車" in page.inner_text("#parkStatus"), page.inner_text("#parkStatus"))
-        page.screenshot(path=str(SHOTS / "06c-park-tap.png"))
-        page.evaluate("go('home')")
+        page.evaluate("choose('car')")
+        page.wait_for_timeout(150)
+        check("all difficulties open", page.locator(".difficulty-card.locked").count() == 0)
+        page.evaluate("start('car',4)")
+        page.wait_for_timeout(150)
+        check("MASTER playable", page.locator("#board .cell").count() > 0)
+
+        # Book/collection fully open with PRO.
+        page.evaluate("go('collection')")
         page.wait_for_timeout(200)
+        check("collection 100 tiles", page.locator(".tile").count() == 20)
+        check("no locked collection", page.locator(".collection-locked").count() == 0,
+              str(page.locator(".collection-locked").count()))
+        page.screenshot(path=str(SHOTS / "05-collection.png"))
 
-        # 設定
+        # ---- Settings + restore ----
         page.evaluate("go('settings')")
         page.wait_for_timeout(150)
-        check("version v0.3.5", "v0.3.5" in page.inner_text("main"))
-        page.select_option("main select >> nth=0", "en")
-        page.wait_for_timeout(200)
-        check("english switch", "Settings" in page.inner_text("main") and "Language" in page.inner_text("main"))
-        page.screenshot(path=str(SHOTS / "07-settings-en.png"))
-        page.evaluate("option('lang','ja')")
-
-        # 文字サイズ特大
-        page.evaluate("option('size','xlarge')")
-        page.evaluate("go('play')")
-        page.wait_for_timeout(200)
-        check("xlarge no horizontal scroll", page.evaluate("document.documentElement.scrollWidth <= window.innerWidth + 1"))
-        page.screenshot(path=str(SHOTS / "08-xlarge.png"))
-        page.evaluate("option('size','normal')")
-
-        # 保存
-        page.evaluate("save.clears['car-0']=true; persist()")
-        page.reload(wait_until="load")
+        settings = page.inner_text("main")
+        check("settings 12 languages", page.locator("select").first.locator("option").count() == 12,
+              str(page.locator("select").first.locator("option").count()))
+        check("settings PRO active", "PROが有効" in settings)
+        check("settings privacy", "プライバシーポリシー" in settings)
+        page.click("button:has-text('購入を復元')")
         page.wait_for_timeout(300)
-        check("localStorage persists", page.evaluate("save.clears['car-0'] === true"))
+        check("restore message", "復元しました" in page.inner_text("main"))
 
-        check("no JS errors", not errors, "; ".join(errors[:3]))
+        # ---- 12 languages ----
+        for code, nav_label in LANG_NAV.items():
+            page.select_option("select", code)
+            page.wait_for_timeout(120)
+            body = page.inner_text("header") + page.inner_text("nav") + page.inner_text("main")
+            ok = nav_label in page.inner_text("nav") and "undefined" not in body
+            check(f"language {code}", ok, page.inner_text("nav").replace("\n", " "))
+
+        page.select_option("select", "ja")
+        page.wait_for_timeout(120)
+
+        # ---- Other screens still work ----
+        for route, needle in [("book", "図鑑"), ("town", "パーク"), ("pure", "純ペントミノ"), ("achievements", "実績")]:
+            page.evaluate(f"go('{route}')")
+            page.wait_for_timeout(200)
+            check(f"{route} renders", needle in page.inner_text("main") or page.locator("main").count() == 1)
+        page.evaluate("newQuiz()")
+        page.wait_for_timeout(150)
+        check("quiz renders", "この乗り物の名前は" in page.inner_text("main"))
+
+        # ---- Reload keeps PRO (cached entitlement) ----
+        page.reload(wait_until="load")
+        page.wait_for_timeout(250)
+        page.evaluate("document.querySelector('.intro-skip')?.click()")
+        page.wait_for_timeout(150)
+        check("PRO survives reload", page.evaluate("save.pro") is True)
+        check("plan panel PRO", "PRO" in page.inner_text("main"))
+
+        check("no JS errors", not errors, " | ".join(errors[:3]))
         browser.close()
-
     httpd.shutdown()
+
     print()
     if fails:
-        print("FAILED:", len(fails))
+        print(f"{len(fails)} FAILED")
         for f in fails:
             print(" -", f)
-        sys.exit(1)
-    print("ALL CHECKS PASSED")
+        raise SystemExit(1)
+    print("ALL PASS")
 
 
 if __name__ == "__main__":

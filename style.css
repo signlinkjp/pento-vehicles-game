@@ -106,3 +106,41 @@ body.reduce-motion .park-veh,body.reduce-motion .park-veh.doing{animation:none!i
 .park-empty-card strong{font-size:15.5px;line-height:1.35}
 .park-empty-card span{font-size:13px;color:#4c6b79;line-height:1.5}
 .park-empty-card button{background:#147e82;color:#fff;border-color:#147e82;padding:10px 18px}
+
+/* ===== v1.0.0: FREE / PRO boundary and the PRO store ===== */
+.pro-plan{display:grid;gap:10px;border:2px solid #cfe6df;background:linear-gradient(145deg,#f7fffb,#eef7f4)}
+.pro-plan.pro-on{border-color:#e6c56a;background:linear-gradient(145deg,#fff9e6,#fff3c9)}
+.pro-plan-head{display:flex;align-items:center;gap:10px}
+.pro-plan-head strong{font-size:13px;letter-spacing:.08em;background:#147e82;color:#fff;border-radius:999px;padding:5px 12px}
+.pro-plan.pro-on .pro-plan-head strong{background:#b8860b}
+.pro-plan-head span{font-size:13px;color:#2c5a67;line-height:1.4}
+.pro-hero{background:linear-gradient(135deg,#3b2a66,#1c6b78);color:#fff}
+.pro-hero h1{letter-spacing:.02em}
+.pro-hero p{color:#e6f4f5}
+.pro-hero small{color:#cdbdff}
+.pro-price{font-size:30px;font-weight:800;margin:6px 0 0;color:#fff}
+.pro-price small{font-size:13px;font-weight:600;color:#e8f6f7}
+.pro-list{display:grid;gap:8px;padding:0;margin:0 0 12px;list-style:none}
+.pro-list li{display:flex;gap:8px;align-items:flex-start;line-height:1.45}
+.pro-list li:before{content:'✓';flex:none;width:22px;height:22px;border-radius:50%;background:#dff3ec;color:#147e82;font-weight:800;display:grid;place-items:center;font-size:13px;margin-top:1px}
+.pro-facts{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:0 0 12px}
+.pro-facts>div{background:#f2f7f8;border-radius:12px;padding:10px 12px;display:grid;gap:3px}
+.pro-facts small{font-size:12px}
+.pro-facts strong{font-size:16px}
+.pro-actions{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0 6px}
+.pro-actions button{min-height:46px;flex:1 1 150px}
+.pro-owned{padding:10px 12px;border-radius:10px;background:#e7f7ee;color:#14603f;font-weight:700}
+.pro-note{padding:10px 12px;border-radius:10px;background:#fff4cf;color:#5a4310;font-weight:600}
+.difficulty-card{position:relative}
+.difficulty-card .tier-dot{position:absolute;left:6px;top:6px;width:10px;height:10px;border-radius:50%;background:#2fa58a;border:2px solid #fff;box-shadow:0 0 0 1px #2fa58a55}
+.difficulty-card .tier-dot.t1{background:#2f74a5;box-shadow:0 0 0 1px #2f74a555}
+.difficulty-card .tier-dot.t2{background:#b8860b;box-shadow:0 0 0 1px #b8860b55}
+.difficulty-card .tier-name{color:#3d6b78;font-weight:700}
+.difficulty-card .lock-text{color:#8a6a1f}
+.difficulty-card.locked{background:#f5f8f9;border-color:#d9e3e8}
+.difficulty-card.locked .puzzle-art{opacity:.55;filter:grayscale(.5)}
+.settings-pro .pro-facts{margin-top:6px}
+.settings-about a{color:#147e82;font-weight:700}
+.settings-about p{font-size:14px}
+.setting-row{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.setting-row select{min-width:190px;min-height:44px}

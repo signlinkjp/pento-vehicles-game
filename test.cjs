@@ -1,59 +1,158 @@
-const fs = require('node:fs'), vm = require('node:vm');
+const fs = require('node:fs'), vm = require('node:vm'), path = require('node:path');
 
-const context = vm.createContext({ console });
-for (const file of ['data.js', 'engine.js', 'pure.js']) {
-  vm.runInContext(fs.readFileSync(__dirname + '/' + file, 'utf8'), context);
+const context = vm.createContext({ console, window: {} });
+for (const file of ['data.js', 'engine.js', 'pure.js', 'locales.js', 'progression.js']) {
+  vm.runInContext(fs.readFileSync(path.join(__dirname, file), 'utf8'), context);
 }
 
-// Every vehicle board (100 vehicles x 5 levels) and every pure pentomino board
-// (15 boards of 60 cells) must generate a connected silhouette, connected
-// pieces, a solvable reference placement, an unsolved start state, and a
-// placement that is rejected while a piece is missing.
-vm.runInContext(`
-let report = [], errors = [], ids = new Set();
-function fail(what, id) { errors.push(what + ' ' + id); }
-for (const v of VEHICLES) {
-  if (v.pure) throw Error('a vehicle row is marked pure: ' + v.id);
-  for (let l = 0; l < 5; l++) {
-    const s = makeStage(v, l);
+let failures = [];
+const expect = (label, ok, detail = '') => {
+  if (!ok) failures.push(label + (detail ? ' — ' + detail : ''));
+};
+
+/* ---------- 1. every board still generates, splits and solves ---------- */
+const boardReport = vm.runInContext(`
+(() => {
+  let report = [], errors = [], ids = new Set();
+  const fail = (what, id) => errors.push(what + ' ' + id);
+  for (const v of VEHICLES) {
+    if (v.pure) throw Error('a vehicle row is marked pure: ' + v.id);
+    for (let l = 0; l < 5; l++) {
+      const s = makeStage(v, l);
+      if (ids.has(s.id)) fail('duplicate id', s.id);
+      ids.add(s.id);
+      const pieces = s.parts.map(p => ({ cells: p.cells, at: p.at }));
+      if (!connected(new Set(s.mask.keys()))) fail('mask', s.id);
+      if (!s.parts.every(p => connected(new Set(p.cells.map(c => K(...c)))))) fail('part', s.id);
+      if (!solved(s, pieces)) fail('reference placement', s.id);
+      if (solved(s, startPieces(s))) fail('start state', s.id);
+      const partial = pieces.map((p, i) => ({ ...p, at: i === 0 ? null : p.at }));
+      if (solved(s, partial)) fail('partial solved', s.id);
+      if (!valid(s, partial, 0, pieces[0].at)) fail('partial invalid', s.id);
+      report.push([s.id, s.mask.size, s.parts.length]);
+    }
+  }
+  const pureReport = [];
+  for (const v of PURE_VEHICLES) {
+    const s = makePureStage(v);
     if (ids.has(s.id)) fail('duplicate id', s.id);
     ids.add(s.id);
-    const pieces = s.parts.map(p => ({ cells: p.cells, at: p.at }));
+    if (s.mask.size !== 60) fail('mask size', s.id);
+    if (s.parts.length !== 12) fail('piece count', s.id);
+    if (!s.parts.every(p => p.cells.length === 5)) fail('piece size', s.id);
+    if (new Set(s.parts.map(p => p.name)).size !== 12) fail('piece names', s.id);
+    if (s.w * s.h !== 60) fail('board box', s.id);
     if (!connected(new Set(s.mask.keys()))) fail('mask', s.id);
-    if (!s.parts.every(p => connected(new Set(p.cells.map(c => K(...c)))))) fail('part', s.id);
+    const pieces = s.parts.map(p => ({ cells: p.cells, at: p.at }));
     if (!solved(s, pieces)) fail('reference placement', s.id);
     if (solved(s, startPieces(s))) fail('start state', s.id);
-    const partial = pieces.map((p, i) => ({ ...p, at: i === 0 ? null : p.at }));
-    if (solved(s, partial)) fail('partial solved', s.id);
-    if (!valid(s, partial, 0, pieces[0].at)) fail('partial invalid', s.id);
-    report.push([s.id, s.mask.size, s.parts.length]);
+    pureReport.push(s.id + ' ' + s.w + 'x' + s.h);
+  }
+  return {
+    vehicles: VEHICLES.length,
+    vehicleBoards: report.length,
+    pureBoards: pureReport.length,
+    boardCells: [Math.min(...report.map(r => r[1])), Math.max(...report.map(r => r[1]))],
+    piecesPerBoard: [Math.min(...report.map(r => r[2])), Math.max(...report.map(r => r[2]))],
+    pureDims: pureReport.map(r => r.split(' ')[1]),
+    errors: errors.slice(0, 10),
+    errorCount: errors.length
+  };
+})()
+`, context);
+console.log(JSON.stringify(boardReport));
+expect('board errors', boardReport.errorCount === 0, boardReport.errors.join(', '));
+expect('100 vehicles', boardReport.vehicles === 100);
+expect('515 boards', boardReport.vehicleBoards + boardReport.pureBoards === 515);
+
+/* ---------- 2. free / PRO boundary ---------- */
+const rules = vm.runInContext(`
+(() => {
+  const out = [];
+  for (const v of VEHICLES) {
+    const empty = {};
+    const half = { [v.id + '-0']: true };
+    const beginner = { [v.id + '-0']: true, [v.id + '-1']: true };
+    out.push({
+      id: v.id,
+      free: [0,1,2,3,4].map(l => levelUnlocked(empty, v.id, l, false)),
+      half: [0,1,2,3,4].map(l => levelUnlocked(half, v.id, l, false)),
+      beginner: [0,1,2,3,4].map(l => levelUnlocked(beginner, v.id, l, false)),
+      pro: [0,1,2,3,4].map(l => levelUnlocked(empty, v.id, l, true)),
+      photoFree: photoUnlocked({ [v.id + '-2']: true }, v.id, false),
+      photoPro: photoUnlocked(empty, v.id, true),
+      tier: [0,1,2,3,4].map(tierOfLevel)
+    });
+  }
+  return out;
+})()
+`, context);
+expect('100 rule rows', rules.length === 100);
+let ruleErrors = [];
+for (const r of rules) {
+  if (JSON.stringify(r.free) !== JSON.stringify([true, true, false, false, false])) ruleErrors.push('free ' + r.id);
+  if (JSON.stringify(r.half) !== JSON.stringify([true, true, false, false, false])) ruleErrors.push('half ' + r.id);
+  if (JSON.stringify(r.beginner) !== JSON.stringify([true, true, true, true, false])) ruleErrors.push('beginner ' + r.id);
+  if (JSON.stringify(r.pro) !== JSON.stringify([true, true, true, true, true])) ruleErrors.push('pro ' + r.id);
+  if (JSON.stringify(r.tier) !== JSON.stringify([0, 0, 1, 1, 2])) ruleErrors.push('tier ' + r.id);
+  if (!r.photoFree) ruleErrors.push('photo ' + r.id);
+  if (!r.photoPro) ruleErrors.push('photo pro ' + r.id);
+}
+expect('free/PRO boundary', ruleErrors.length === 0, ruleErrors.slice(0, 5).join(', '));
+expect('photo needs HARD or PRO',
+  vm.runInContext("photoUnlocked({}, 'car', false) === false && photoUnlocked({ 'car-2': true }, 'car', false) === true", context));
+
+/* ---------- 3. StoreKit product and ¥200 price table ---------- */
+expect('PRO product id', vm.runInContext('PRO_PRODUCT_ID', context) === 'jp.signlink.PentoVehicles.pro');
+expect('Japan price is ¥200', vm.runInContext("priceFallback('ja')", context) === '¥200');
+const langs = vm.runInContext('LANGUAGE_KEYS', context);
+expect('12 languages', langs.length === 12 && new Set(langs).size === 12, langs.join(','));
+for (const lang of langs) {
+  expect('price fallback ' + lang, Boolean(vm.runInContext(`priceFallback(${JSON.stringify(lang)})`, context)));
+}
+
+/* ---------- 4. every tr() key exists in all ten translated languages ---------- */
+const locales = vm.runInContext('LOCALES', context);
+const appSrc = fs.readFileSync(path.join(__dirname, 'app.js'), 'utf8');
+const trKeys = new Set();
+const re = /tr\('((?:[^'\\]|\\.)*)','((?:[^'\\]|\\.)*)'\)/g;
+let m;
+while ((m = re.exec(appSrc))) trKeys.add(m[2]);
+let i18nErrors = [];
+for (const lang of langs.slice(2)) {
+  for (const key of trKeys) {
+    const value = locales[lang] ? locales[lang][key] : null;
+    if (!value || !value.trim()) i18nErrors.push(lang + ':' + key);
   }
 }
-const pureReport = [];
-for (const v of PURE_VEHICLES) {
-  const s = makePureStage(v);
-  if (ids.has(s.id)) fail('duplicate id', s.id);
-  ids.add(s.id);
-  if (s.mask.size !== 60) fail('mask size', s.id);
-  if (s.parts.length !== 12) fail('piece count', s.id);
-  if (!s.parts.every(p => p.cells.length === 5)) fail('piece size', s.id);
-  if (new Set(s.parts.map(p => p.name)).size !== 12) fail('piece names', s.id);
-  if (s.w * s.h !== 60) fail('board box', s.id);
-  if (!connected(new Set(s.mask.keys()))) fail('mask', s.id);
-  const pieces = s.parts.map(p => ({ cells: p.cells, at: p.at }));
-  if (!solved(s, pieces)) fail('reference placement', s.id);
-  if (solved(s, startPieces(s))) fail('start state', s.id);
-  pureReport.push(s.id + ' ' + s.w + 'x' + s.h);
-}
-console.log(JSON.stringify({
-  vehicles: VEHICLES.length,
-  vehicleBoards: report.length,
-  pureBoards: pureReport.length,
-  boardCells: [Math.min(...report.map(r => r[1])), Math.max(...report.map(r => r[1]))],
-  piecesPerBoard: [Math.min(...report.map(r => r[2])), Math.max(...report.map(r => r[2]))],
-  pureDims: pureReport.map(r => r.split(' ')[1]),
-  errors: errors.slice(0, 10),
-  errorCount: errors.length
-}));
-if (errors.length) process.exit(1);
+expect('all tr() keys translated', i18nErrors.length === 0, i18nErrors.slice(0, 6).join(' | '));
+const keySets = langs.slice(2).map((lang) => Object.keys(locales[lang]).sort().join('\n'));
+expect('same key set in every language', new Set(keySets).size === 1);
+
+/* ---------- 5. no real brand or trademark in vehicle names ---------- */
+const BRANDS = [
+  'toyota', 'honda', 'nissan', 'mercedes', 'benz', 'bmw', 'audi', 'porsche', 'ferrari',
+  'lamborghini', 'boeing', 'airbus', 'tesla', 'segway', 'caterpillar', 'komatsu', 'yanmar',
+  'kawasaki', 'yamaha', 'suzuki', 'subaru', 'mitsubishi', 'hino', 'isuzu', 'volvo', 'scania',
+  'john deere', 'new holland', 'kubota', 'hitachi', 'jeep', 'harley', 'ducati', 'piaggio',
+  'vespa', 'shinkansen', 'jet ski', 'seadoo', 'lego',
+  'トヨタ', 'ホンダ', '日産', 'メルセデス', 'ベンツ', 'ポルシェ', 'フェラーリ', 'ランボルギーニ',
+  'ボーイング', 'エアバス', 'テスラ', 'セグウェイ', 'キャタピラー', 'コマツ', 'ヤンマー',
+  'カワサキ', 'ヤマハ', 'スズキ', 'スバル', '三菱', '日野', 'いすゞ', 'ボルボ', 'スカニア',
+  'クボタ', '日立', 'ジープ', 'ベスパ', '新幹線', 'のぞみ', 'はやぶさ', 'レゴ',
+];
+const brandHits = vm.runInContext(`
+(() => {
+  const hits = [];
+  const text = VEHICLES.map(v => [v.ja, v.en, v.descJa, v.descEn].join(' ')).join(' \\n').toLowerCase();
+  const list = ${JSON.stringify(BRANDS)};
+  for (const brand of list) if (text.includes(brand)) hits.push(brand);
+  return hits;
+})()
 `, context);
+expect('no brand names', brandHits.length === 0, brandHits.join(', '));
+const display = vm.runInContext('VEHICLES.map(v => v.en).join(" ")', context);
+expect('display names are common nouns', !/\b[A-Z]{2,}\b/.test(display), display.slice(0, 80));
+
+console.log(failures.length ? `FAILED ${failures.length}\n- ` + failures.join('\n- ') : 'UNIT TESTS PASS');
+if (failures.length) process.exit(1);

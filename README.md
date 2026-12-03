@@ -7,8 +7,8 @@ T-MAKS（Sign Link）の PENTO シリーズ第4弾。`PENTO ATLAS` / `PENTO DOGS
 - のりものパーク：集めた乗り物が一つの街で働く全画面マップ（ドラッグ／ピンチで移動・拡大、切り抜き表示）
 - 収録：乗り物 **100種**（陸45・鉄道15・空15・海15・宇宙10）／盤面 **515**
   （100種 × EASY / NORMAL / HARD / EXPERT / MASTER = 500 ＋ 純ペントミノ15面）
-- 言語：日本語・英語（12言語展開は今後）
-- 課金：なし（PRO 構想は今後。Bundle ID の In-App Purchase だけ有効化済み）
+- 言語：**12言語**（日本語・英語・簡体中文・繁體中文・한국어・Español・Português・Français・Deutsch・Italiano・ไทย・Bahasa Indonesia）
+- 課金：買い切りの **PENTO VEHICLES PRO（¥200・非消耗型 / `jp.signlink.PentoVehicles.pro`）**。初級は無料、初級クリアで中級も無料、上級と図鑑全解放が PRO。購入・復元は StoreKit 2
 - 通信：なし。進行状況は端末内（localStorage キー `pento-vehicles-prototype-v1`）に保存
 - 公開Web：https://signlinkjp.github.io/pento-vehicles-game/ （`main` 直下をそのまま配信）
 - プライバシーポリシー：https://signlinkjp.github.io/pento-vehicles-game/privacy.html
@@ -22,7 +22,10 @@ T-MAKS（Sign Link）の PENTO シリーズ第4弾。`PENTO ATLAS` / `PENTO DOGS
 | `data.js` | 100種の乗り物（日本語/英語名・解説・ドット絵シルエット） |
 | `engine.js` | 盤面生成（シルエットの拡大・ピース分割）・回転・反転・判定 |
 | `pure.js` | 純ペントミノ15面（12種を各1個・60マス）の正解配置 |
-| `app.js` | 画面遷移・ドラッグ＆タップ配置・保存・クイズ・図鑑・タウン・オープニング |
+| `locales.js` | 12言語のUI文言カタログ（英語キー → 10言語） |
+| `progression.js` | 無料/PROの境界ルール（初級・中級・上級、写真、価格フォールバック） |
+| `pro.js` | StoreKit 2 ブリッジ（getProducts / entitlement / purchase / restore、Webはプレビュー） |
+| `app.js` | 画面遷移・ドラッグ＆タップ配置・保存・クイズ・図鑑・タウン・オープニング・PRO画面 |
 | `assets/photos/*.webp` | 乗り物ごとの生成画像21枚＋コンタクトシート9枚（100種を領域で表示）＋パーク背景 `connected-city.webp` |
 | `assets/cutouts/*.webp` | パーク用の透過切り抜き100枚（`tools/make-cutouts.py` で生成） |
 | `assets/fonts/mplus-rounded-*.woff2` | 丸ゴシック M PLUS Rounded 1c のサブセット（UI＋車種解説＋Latin） |
@@ -43,8 +46,9 @@ T-MAKS（Sign Link）の PENTO シリーズ第4弾。`PENTO ATLAS` / `PENTO DOGS
 npm ci
 npm run www            # www/ を作る
 npm run serve          # http://localhost:8080/ でブラウザ確認
-npm test               # 515盤面の生成・分割・判定を全数チェック
+npm test               # 515盤面の生成・分割・判定＋無料/PRO境界＋12言語＋商標チェック
 python3 build.py       # 単体HTML（画像埋め込み）を書き出す
+LD_LIBRARY_PATH=/workspace/.runtime/libs python3 tools/test_web.py   # Playwright E2E
 npx cap sync ios       # www/ を ios/App/App/public へ
 ```
 
@@ -88,5 +92,5 @@ python3 tools/make-icons.py <原画.png>
 `STATUS.md` と `EXPANSION_PLAN.md` のとおり、**100種・515盤面は実装済み**（自動検証済み）。
 v0.3.4 でパーク（全画面・切り抜き・ポップ書体）を刷新。
 v0.3.5 でパークに置く乗り物のサイズを街の縮尺に合わせて調整（奥行きに応じた縮小、空港・港・線路が中心）。
-残りは12言語化、PRO（StoreKit）、図鑑の詳細データ（大きさ・速度・動力・歴史）、
+残りは図鑑の詳細データ（大きさ・速度・動力・歴史）、
 パークの車種別演出（空港の離陸・港の出港・ロケット発射の作り込み）、生成画像の人手監査です。
