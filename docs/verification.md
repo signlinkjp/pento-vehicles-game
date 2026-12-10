@@ -98,3 +98,11 @@ Web スモークの主な確認（390×844・タッチ・ja-JP・DPR3）:
 2. 作成後の `upload=yes` 実行と TestFlight での実機確認
 3. iPhone 実機でのセーフエリア（ステータスバー下のヘッダー）・文字サイズ特大・ドラッグ配置の感触
 4. ~~12言語・PRO・乗り物100種・盤面515~~ → v0.3.1 で100種・515盤面は実装済み。残りは12言語・PRO
+
+### 1.0.1（Build 111・2026-12-10）
+
+| 項目 | 結果 |
+|---|---|
+| 軽量化 | 3D化で未使用になった `assets/photos/connected-city.webp`（389 KB）と BGM の PCM WAV（378 KB → AAC 96 kbps `.m4a` 71 KB、無劣化マスターは `assets/audio-src/`）を整理。`www/` は **6,020 KB / 151ファイル → 5,328 KB / 150ファイル（−692 KB・−11.5%）** |
+| 版 | `MARKETING_VERSION 1.0.1` / `CURRENT_PROJECT_VERSION 111`（`project.pbxproj`）。ワークフローの `agvtool new-marketing-version` 行も `1.0.1`（`workflows` 権限が無いため GitHub 画面で変更） |
+| テスト | `node test.cjs` → **UNIT TESTS PASS**（版の一致・プレビューHTML非同梱・BGMの m4a 同梱も検査に追加）／`python3 tools/test_web.py`（390×844・実タッチ）→ **ALL PASS**（BGM m4a のデコード確認を含む） |

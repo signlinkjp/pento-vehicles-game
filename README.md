@@ -26,16 +26,16 @@ T-MAKS（Sign Link）の PENTO シリーズ第4弾。`PENTO ATLAS` / `PENTO DOGS
 | `progression.js` | 無料/PROの境界ルール（初級・中級・上級、写真、価格フォールバック） |
 | `pro.js` | StoreKit 2 ブリッジ（getProducts / entitlement / purchase / restore、Webはプレビュー） |
 | `app.js` | 画面遷移・ドラッグ＆タップ配置・保存・クイズ・図鑑・タウン・オープニング・PRO画面 |
-| `assets/photos/*.webp` | 乗り物ごとの生成画像21枚＋コンタクトシート9枚（100種を領域で表示）＋旧2Dパーク背景 `connected-city.webp`（3Dパークでは未使用） |
+| `assets/photos/*.webp` | 乗り物ごとの生成画像21枚＋コンタクトシート9枚（100種を領域で表示）。旧2Dパーク背景は3D化で不要になり削除（軽量化） |
 | `assets/cutouts/*.webp` | パーク用の透過切り抜き100枚（`tools/make-cutouts.py` で生成） |
 | `assets/fonts/mplus-rounded-*.woff2` | 丸ゴシック M PLUS Rounded 1c のサブセット（UI＋車種解説＋Latin） |
-| `assets/audio/town-theme.wav` | タウンのBGM（ループ・音量16%） |
+| `assets/audio/town-theme.m4a` | タウンのBGM（AAC 96k・8.6秒ループ・音量16%）。無劣化マスターは `assets/audio-src/`（同梱しない） |
 | `assets/icon/` | アプリアイコン原画（1024）とスプラッシュ |
 | `sw.js` / `manifest.webmanifest` | Web 版のオフラインキャッシュと PWA 設定 |
 | `tools/make-www.mjs` | リポジトリ直下 → `www/`（iOS が読む場所）を作る。アイコン原画・スプラッシュは同梱しない |
 | `tools/make-icons.py` | アイコン原画 → 1024 / 512 / 192 / 180 とスプラッシュを書き出す |
 | `tools/make-cutouts.py` | 乗り物写真 → パーク用の透過WebP（`--check` で透過率の点検） |
-| `tools/test_web.py` | iPhone サイズのスモークテスト（Chromium・24項目） |
+| `tools/test_web.py` | iPhone サイズのスモークテスト（Chromium）。BGM（m4a）のデコード確認を含む |
 | `build.py` | 画像を埋め込んだ単体HTML `PENTO-VEHICLES-v0.3.1.html` を作る |
 | `ios/` | Capacitor iOS プロジェクト（`jp.signlink.PentoVehicles`） |
 | `EXPANSION_PLAN.md` / `IMAGE_LEDGER.md` | 収録・盤面計画と画像の出典台帳（v0.3.1 の元ソース由来） |
@@ -74,7 +74,7 @@ python3 tools/make-icons.py <原画.png>
 - **手動実行のみ**（`workflow_dispatch`）。`main` への push では走らないので、fail メールは飛びません。
 - `runs-on: macos-26` / 署名は既定 `manual`（既存の Apple Distribution 証明書 `9NQH4S4YRU`）/
   `upload=no` で IPA 検証、`upload=yes` で TestFlight へ。
-- ビルド番号は `run_number + 100`（`1.0.0` 固定、更新はタグで）。
+- ビルド番号は `run_number + 100`（またはその回の入力）。版は `ios/App/App.xcodeproj` の `MARKETING_VERSION`（現在 `1.0.1`）と、ワークフロー内の `xcrun agvtool new-marketing-version` の値（同じ `1.0.1`）で決まる。**ワークフローファイルは Pickle の GitHub 権限（`workflows` なし）では push できないため、この1行は GitHub 画面で変更する。**
 - 必要な Secrets（7件）と App Store Connect 側の準備は `docs/ios-setup.md` を参照。
 
 ## のりものパーク 3D（v0.4.0）
@@ -93,4 +93,4 @@ python3 tools/make-icons.py <原画.png>
 `STATUS.md` と `EXPANSION_PLAN.md` のとおり、**100種・515盤面は実装済み**（自動検証済み）。
 v0.4.0 でパークを Three.js の立体の町に刷新（7地区・乗り物の仕事・地区ジャンプ・カード）。
 残りは図鑑の詳細データ（大きさ・速度・動力・歴史）と、生成画像の人手監査です。
-公開中は `1.0.0` なので、次の TestFlight は `1.0.1`（または次の版）で上げます。
+公開中は `1.0.0`。その次の版 `1.0.1`（Build 111）を TestFlight へ内部配信します。

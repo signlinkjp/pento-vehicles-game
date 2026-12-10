@@ -18,6 +18,8 @@ fs.cpSync(path.join(root, 'assets', 'photos'), path.join(www, 'assets', 'photos'
 // Vehicle cut-outs for the park (transparent silhouettes) and the bundled pop font.
 fs.cpSync(path.join(root, 'assets', 'cutouts'), path.join(www, 'assets', 'cutouts'), { recursive: true });
 fs.cpSync(path.join(root, 'assets', 'fonts'), path.join(www, 'assets', 'fonts'), { recursive: true });
+// Only the shipped BGM (AAC .m4a, 71 KB) lives in assets/audio; the lossless
+// master stays in assets/audio-src/ and is never bundled.
 fs.cpSync(path.join(root, 'assets', 'audio'), path.join(www, 'assets', 'audio'), { recursive: true });
 // Three.js for the 3D vehicle park.
 fs.cpSync(path.join(root, 'assets', 'vendor'), path.join(www, 'assets', 'vendor'), { recursive: true });

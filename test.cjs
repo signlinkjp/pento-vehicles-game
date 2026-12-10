@@ -187,5 +187,32 @@ expect('index loads the park before the app', html.indexOf('park3d.js') < html.i
 const sw = fs.readFileSync(path.join(__dirname, 'sw.js'), 'utf8');
 expect('service worker precaches the park', sw.includes("'./park3d.js'") && sw.includes("'./assets/vendor/three.min.js'"));
 
+/* ---------- 7. one version everywhere, and nothing else in the bundle ---------- */
+const pkgJson = JSON.parse(fs.readFileSync(path.join(__dirname, 'package.json'), 'utf8'));
+const settingsMatch = appSrc.match(/tr\('バージョン ([0-9.]+)','Version ([0-9.]+)'\)/);
+expect('settings shows a version', Boolean(settingsMatch));
+expect('settings ja and en agree', Boolean(settingsMatch) && settingsMatch[1] === settingsMatch[2],
+  settingsMatch ? settingsMatch[1] + ' / ' + settingsMatch[2] : '');
+const settingsVersion = settingsMatch ? settingsMatch[1] : '';
+expect('settings version is package.json version', settingsVersion === pkgJson.version,
+  settingsVersion + ' vs ' + pkgJson.version);
+const pbx = fs.readFileSync(path.join(__dirname, 'ios', 'App', 'App.xcodeproj', 'project.pbxproj'), 'utf8');
+const marketing = [...pbx.matchAll(/MARKETING_VERSION = ([0-9.]+);/g)].map((m) => m[1]);
+const buildNumbers = [...pbx.matchAll(/CURRENT_PROJECT_VERSION = (\d+);/g)].map((m) => m[1]);
+expect('iOS MARKETING_VERSION matches package.json',
+  marketing.length > 0 && marketing.every((v) => v === pkgJson.version), marketing.join(','));
+expect('iOS build number is numeric',
+  buildNumbers.length > 0 && buildNumbers.every((v) => Number(v) > 0), buildNumbers.join(','));
+expect('locales carry the same version string',
+  fs.readFileSync(path.join(__dirname, 'locales.js'), 'utf8').includes('Version ' + pkgJson.version + '|'));
+const maker = fs.readFileSync(path.join(__dirname, 'tools', 'make-www.mjs'), 'utf8');
+expect('no preview HTML ships in the bundle', !/PENTO-VEHICLES-v[0-9]/.test(maker));
+expect('www is built, never committed',
+  fs.readFileSync(path.join(__dirname, '.gitignore'), 'utf8').split('\n').includes('www/'));
+const bgm = fs.readdirSync(path.join(__dirname, 'assets', 'audio'));
+expect('only the compressed BGM ships', bgm.length === 1 && bgm[0].endsWith('.m4a'), bgm.join(','));
+expect('the lossless BGM master stays out of the bundle',
+  fs.existsSync(path.join(__dirname, 'assets', 'audio-src', 'town-theme-master.wav')));
+
 console.log(failures.length ? `FAILED ${failures.length}\n- ` + failures.join('\n- ') : 'UNIT TESTS PASS');
 if (failures.length) process.exit(1);

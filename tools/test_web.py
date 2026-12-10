@@ -82,6 +82,18 @@ def main():
         page.wait_for_timeout(150)
         check("intro closed", page.locator(".intro").count() == 0)
 
+        # ---- the BGM ships compressed (AAC .m4a) and the webview can decode it ----
+        bgm = page.evaluate(
+            """() => new Promise(resolve => {
+                const a = new Audio('assets/audio/town-theme.m4a');
+                a.addEventListener('loadedmetadata', () => resolve({ok: true, duration: a.duration}));
+                a.addEventListener('error', () => resolve({ok: false, code: a.error && a.error.code}));
+                setTimeout(() => resolve({ok: false, code: 'timeout'}), 5000);
+                a.load();
+            })"""
+        )
+        check("BGM (m4a) decodes", bgm.get("ok") and bgm.get("duration", 0) > 8, str(bgm))
+
         home = page.inner_text("main")
         check("home title", "PENTO VEHICLES" in home)
         check("home free chip", "FREE" in home)
