@@ -899,6 +899,9 @@ const PentoPro = (() => {
     /* low headlands at the quiet edges of the island */
     h += edge * (6.2 * gauss(x, z, -70, -76, 21) + 4.6 * gauss(x, z, 78, -70, 19) + 3.6 * gauss(x, z, -80, 52, 20));
     h += 1.1 * gauss(x, z, -30, -20, 46) * (1 - edge);
+    /* a flat concrete headland carries the spaceport right up to the water */
+    var spaceport = 1 - smoothstep(0, 7, rectDist(x, z, [-74, -26, -74, -46]));
+    h = lerp(h, 2.6, spaceport * 0.96);
     h = lerp(h, -4.6, bayAt(x, z) * 0.97);
     return lerp(-7, h, smoothstep(0, 0.15, coast));
   }
@@ -987,16 +990,16 @@ const PentoPro = (() => {
 
     var scene = new T.Scene();
     var HORIZON = 0xcfe7f2;
-    scene.fog = new T.Fog(HORIZON, 190, 600);
+    scene.fog = new T.Fog(HORIZON, 280, 820);
 
     var camera = new T.PerspectiveCamera(55, (host.clientWidth || 360) / (host.clientHeight || 640), 0.6, 1600);
 
     var sunDir = new T.Vector3(-0.42, 0.66, 0.42).normalize();
     var sunColor = new T.Color(0xfff2d6);
 
-    var hemi = new T.HemisphereLight(0xe8f5ff, 0x4b6340, 0.55);
+    var hemi = new T.HemisphereLight(0xeaf6ff, 0x5d7350, 0.82);
     scene.add(hemi);
-    var sun = new T.DirectionalLight(0xfff0cf, 1.55);
+    var sun = new T.DirectionalLight(0xfff0cf, 1.42);
     sun.position.copy(sunDir).multiplyScalar(210);
     sun.castShadow = true;
     sun.shadow.mapSize.set(host.clientWidth < 700 ? 1024 : 2048, host.clientWidth < 700 ? 1024 : 2048);
@@ -1010,10 +1013,10 @@ const PentoPro = (() => {
     sun.shadow.normalBias = 0.06;
     scene.add(sun);
     scene.add(sun.target);
-    var fill = new T.DirectionalLight(0x9fd6ff, 0.24);
+    var fill = new T.DirectionalLight(0xb7dcff, 0.36);
     fill.position.set(90, 50, -80);
     scene.add(fill);
-    scene.add(new T.AmbientLight(0xfff6e8, 0.22));
+    scene.add(new T.AmbientLight(0xfff6e8, 0.3));
 
     /* --- canvas helpers ---------------------------------------------- */
     function canvas2d(w, h) {
@@ -1220,8 +1223,8 @@ const PentoPro = (() => {
       uMin: { value: HM_MIN },
       uRange: { value: HM_RANGE },
       uFog: { value: new T.Color(HORIZON) },
-      uFogNear: { value: 170 },
-      uFogFar: { value: 560 }
+      uFogNear: { value: 260 },
+      uFogFar: { value: 820 }
     };
     var water = new T.Mesh(
       new T.PlaneGeometry(1200, 1200, 1, 1).rotateX(-Math.PI / 2),
