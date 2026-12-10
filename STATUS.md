@@ -12,6 +12,8 @@
 - **12 languages**: Japanese, English, Simplified Chinese, Traditional Chinese, Korean, Spanish, Portuguese, French, German, Italian, Thai and Indonesian UI (`locales.js`, keyed by the English string; tests check every key in every language). Vehicle names and their two educational sentences ship in Japanese and English, as in PENTO ATLAS.
 - **Trademark check**: `data.js` uses common nouns only (乗用車 / Passenger car, 消防車 / Fire engine, 高速鉄道車両 / High-speed train, …). `node test.cjs` fails if any known vehicle/manufacturer brand appears in a name or description.
 - Comprehensive encyclopedia data (size, speed, power, history) is still future work.
-- Vehicle park per-vehicle sound is a single tone; airport takeoff, port departure and rocket launch animations remain future work.
+- **3D vehicle park (v0.4.0)**: one seaside town with seven districts (downtown, homes, works, station, harbour, airport, spaceport), built with the bundled Three.js r149; vehicles stay the app's cut-outs as billboards and each plays its work once (drive, stop, emergency, build, depart, sail, take off, launch). Save data, board data and the park unlock rule (any clear) are unchanged. See `PARK_DESIGN.md`.
+- Vehicle park per-vehicle sound is still a single tone; district ambience remains future work.
+- The published App Store version is `1.0.0`, so the next TestFlight build needs `1.0.1` (or the next version), and the version line in Settings must be updated then.
 - All vehicle images are AI-generated reference depictions, not photographs of real products. Trademark/accuracy review by a person is still outstanding (`IMAGE_LEDGER.md`).
 - Existing DOG, CATS and ATLAS source trees untouched.

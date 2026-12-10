@@ -11,6 +11,7 @@ survives a reload. Screenshots go to downloads/pento-vehicles-shots/.
 import http.server
 import socketserver
 import threading
+import time
 from pathlib import Path
 
 from playwright.sync_api import sync_playwright
@@ -205,6 +206,78 @@ def main():
         page.evaluate("newQuiz()")
         page.wait_for_timeout(150)
         check("quiz renders", "この乗り物の名前は" in page.inner_text("main"))
+
+        # ---------------- the 3D vehicle park ----------------
+        # one cleared vehicle in every district, then open the park
+        page.evaluate(
+            "['car','deliveryvan','excavator','metro','plane','ferry','rocket'].forEach("
+            "id => { save.clears[id + '-2'] = true; }); persist();")
+        t0 = time.time()
+        page.evaluate("go('town')")
+        page.wait_for_timeout(1800)
+        mount_ms = round((time.time() - t0) * 1000)
+        check("park canvas", page.locator(".park3d-canvas").count() == 1)
+        check("park api live", page.evaluate("!!window.__park3d"))
+        check("seven district chips", page.locator(".park-chips button").count() >= 7,
+              str(page.locator(".park-chips button").count()))
+        check("seven district pins", page.locator(".p3-pin").count() == 7,
+              str(page.locator(".p3-pin").count()))
+        placed = page.evaluate("window.__park3d.debug().visible")
+        check("every collected vehicle stands in town", placed == 7, str(placed))
+        for zone in ["city", "homes", "works", "rail", "harbor", "airport", "space"]:
+            page.evaluate(f"window.__park3d.jumpTo('{zone}')")
+            page.wait_for_timeout(320)
+            n = page.evaluate(
+                "(() => window.__park3d.vehicles.filter(m => m.visible && m.userData.zoneKey === '%s').length)()" % zone)
+            check(f"{zone} shows its vehicles", n >= 1, str(n))
+        page.screenshot(path=str(SHOTS / "06-park-zone.png"))
+
+        # a district chip flies the camera there
+        page.evaluate("parkFly('city')")
+        started = page.evaluate("!!window.__park3d && window.__park3d.debug().flying")
+        page.wait_for_timeout(2600)
+        ended = page.evaluate("!!window.__park3d && window.__park3d.debug().flying === false")
+        check("a district chip flies the camera", started and ended, f"started={started} ended={ended}")
+
+        # a tapped vehicle opens its card and the card opens the book
+        page.evaluate(
+            "(() => { const m = window.__park3d.vehicles.find(m => m.visible && m.userData.zoneKey === 'city');"
+            " return window.__park3d.selectById(m.userData.vehicle.id); })()")
+        page.wait_for_timeout(350)
+        check("vehicle card opens", page.evaluate("!document.querySelector('.p3-card').hidden"))
+        check("vehicle card has the cut-out", page.evaluate(
+            "(() => { const i = document.querySelector('.p3-card-photo img'); return !!i && i.complete && i.naturalWidth > 0; })()"))
+        card_name = page.inner_text(".p3-card-text strong")
+        page.click(".p3-card-book")
+        page.wait_for_timeout(400)
+        check("card opens the vehicle book page", card_name in page.inner_text("main"), card_name)
+        check("park torn down when leaving", page.evaluate("!window.__park3d"))
+
+        # a real finger tap on a vehicle in the harbour
+        page.evaluate("go('town')")
+        page.wait_for_timeout(1500)
+        page.evaluate("window.__park3d.jumpTo('harbor')")
+        page.wait_for_timeout(900)
+        veh = page.evaluate("window.__park3d.vehicles.find(m => m.visible && m.userData.zoneKey === 'harbor').userData.vehicle.id")
+        spot = page.evaluate(f"window.__park3d.screenOf('{veh}')")
+        if spot and spot["visible"]:
+            box = page.evaluate("(() => { const r = document.querySelector('.park3d-canvas').getBoundingClientRect(); return {x: r.left, y: r.top}; })()")
+            page.touchscreen.tap(box["x"] + spot["x"], box["y"] + spot["y"])
+            page.wait_for_timeout(700)
+            check("tapping a vehicle opens its card", page.evaluate("!document.querySelector('.p3-card').hidden"), veh)
+        else:
+            check("vehicle is on screen for the tap test", False, str(spot))
+
+        # leaving and returning keeps a single canvas and stops the frame loop
+        for i in range(3):
+            page.evaluate("go('town')")
+            page.wait_for_timeout(700)
+            page.evaluate("go('home')")
+            page.wait_for_timeout(200)
+        check("no canvas left after park round trips", page.locator(".park3d-canvas").count() == 0,
+              str(page.locator(".park3d-canvas").count()))
+        check("park loop stopped", page.evaluate("!window.__park3d"))
+        check("park mount time < 4 s", mount_ms < 4000, f"{mount_ms} ms")
 
         # ---- Reload keeps PRO (cached entitlement) ----
         page.reload(wait_until="load")

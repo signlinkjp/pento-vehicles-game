@@ -165,5 +165,27 @@ expect('no brand names', brandHits.length === 0, brandHits.join(', '));
 const display = vm.runInContext('VEHICLES.map(v => v.en).join(" ")', context);
 expect('display names are common nouns', !/\b[A-Z]{2,}\b/.test(display), display.slice(0, 80));
 
+/* ---------- 6. the 3D vehicle park ---------- */
+const parkSrc = fs.readFileSync(path.join(__dirname, 'park3d.js'), 'utf8');
+const parkCtx = vm.createContext({ console, window: {} });
+vm.runInContext(parkSrc, parkCtx);
+expect('park3d loads without WebGL', parkCtx.window.Park3D && parkCtx.window.Park3D.available === false);
+expect('park3d mount falls back to null', parkCtx.window.Park3D.mount(null) === null);
+expect('park3d ships no remote asset', !/https?:\/\//.test(parkSrc));
+for (const zone of ['city', 'homes', 'works', 'rail', 'airport', 'harbor', 'space']) {
+  expect('park district ' + zone, parkSrc.includes("key: '" + zone + "'") && parkSrc.includes(zone + ':'));
+}
+const three = path.join(__dirname, 'assets', 'vendor', 'three.min.js');
+expect('three bundled offline', fs.existsSync(three) && fs.statSync(three).size > 400000);
+const threeCtx = vm.createContext({ console, self: {}, window: {}, exports: {} });
+threeCtx.exports = threeCtx;
+vm.runInContext(fs.readFileSync(three, 'utf8'), threeCtx);
+expect('three revision matches the series', String(threeCtx.THREE.REVISION) === '149', String(threeCtx.THREE.REVISION));
+const html = fs.readFileSync(path.join(__dirname, 'index.html'), 'utf8');
+expect('index loads three before the park', html.indexOf('assets/vendor/three.min.js') > 0 && html.indexOf('park3d.js') > html.indexOf('assets/vendor/three.min.js'));
+expect('index loads the park before the app', html.indexOf('park3d.js') < html.indexOf('app.js'));
+const sw = fs.readFileSync(path.join(__dirname, 'sw.js'), 'utf8');
+expect('service worker precaches the park', sw.includes("'./park3d.js'") && sw.includes("'./assets/vendor/three.min.js'"));
+
 console.log(failures.length ? `FAILED ${failures.length}\n- ` + failures.join('\n- ') : 'UNIT TESTS PASS');
 if (failures.length) process.exit(1);
