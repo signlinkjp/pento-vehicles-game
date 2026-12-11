@@ -128,3 +128,14 @@ Web スモークの主な確認（390×844・タッチ・ja-JP・DPR3）:
 | 軽量化 | 3D化で未使用になった `assets/photos/connected-city.webp`（389 KB）と BGM の PCM WAV（378 KB → AAC 96 kbps `.m4a` 71 KB、無劣化マスターは `assets/audio-src/`）を整理。`www/` は **6,020 KB / 151ファイル → 5,328 KB / 150ファイル（−692 KB・−11.5%）** |
 | 版 | `MARKETING_VERSION 1.0.1` / `CURRENT_PROJECT_VERSION 111`（`project.pbxproj`）。ワークフローの `agvtool new-marketing-version` 行も `1.0.1`（`workflows` 権限が無いため GitHub 画面で変更） |
 | テスト | `node test.cjs` → **UNIT TESTS PASS**（版の一致・プレビューHTML非同梱・BGMの m4a 同梱も検査に追加）／`python3 tools/test_web.py`（390×844・実タッチ）→ **ALL PASS**（BGM m4a のデコード確認を含む） |
+
+### 1.0.2（Build 112・2026-12-12）
+
+| 項目 | 結果 |
+|---|---|
+| 難易度 | 1台の5盤面を **EASY 4 / NORMAL 7 / HARD 10 / EXPERT 12 / MASTER 15** ピースの5段階に再構成（PENTO DOGS / CATS と同一ラダー）。`node test.cjs` の実測 `{"counts":[4,7,10,12,15],"perLevel":[[4,4],[7,7],[10,10],[12,12],[15,15]],"hardest":15}`・全500盤面で破綻ゼロ |
+| パーク／図鑑 | 解放条件を **EXPERT(3) か MASTER(4)** のクリアに変更（`progression.js` の `PARK_LEVELS=[3,4]`）。PRO購入では図鑑カードは全部開くが、街には1台も並ばない |
+| 版 | `MARKETING_VERSION 1.0.2` / `CURRENT_PROJECT_VERSION 112`（`project.pbxproj`）。`package.json`・設定画面の「バージョン 1.0.2」・`locales.js`（12言語）も一致。ワークフローの `agvtool new-marketing-version` 行だけは `workflows` 権限が無いため GitHub 画面で `1.0.2` に変更する |
+| SW | キャッシュ名 `pento-vehicles-v102-park3d`（旧 v101 のキャッシュは activate で削除） |
+| テスト | `node test.cjs` → **UNIT TESTS PASS** ／ `node tools/e2e-serve.mjs 8093`（`tests/e2e.cjs`・Playwright）→ **E2E PASS — 56 checks**（5段階のピース数・解放順・全難易度のクリア・EXPERT/MASTER だけがパークと図鑑に入る日英コピー）／ `LD_LIBRARY_PATH=/workspace/.runtime/libs python3 tools/test_web.py`（390×844・実タッチ）→ **ALL PASS**（PRO単独でパークが空・EXPERTクリアで7地区に1台ずつ・タップでカード・12言語・PRO復元・再読込後もPRO・JSエラー0・パークmount 2,387ms） |
+| www | `node tools/make-www.mjs` → **150ファイル・5,011 KB** |

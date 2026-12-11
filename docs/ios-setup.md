@@ -10,7 +10,7 @@ Capacitor 8.6.2（SPM）で iOS 化。Bundle ID は `jp.signlink.PentoVehicles`�
 | `appId` / `appName` | `jp.signlink.PentoVehicles` / `PENTO VEHICLES` |
 | `webDir` | `www`（`tools/make-www.mjs` がリポジトリ直下から生成） |
 | 表示名 | `CFBundleDisplayName = PENTO VEHICLES` |
-| 版 | MARKETING_VERSION 1.0.1（`project.pbxproj`）。ワークフロー内の `xcrun agvtool new-marketing-version` も 1.0.1 に揃える（GitHub App に `workflows` 権限がないため、この行だけは GitHub 画面で変更する）/ ビルド番号は run_number + 100（今回は明示 `111`） |
+| 版 | MARKETING_VERSION 1.0.2（`project.pbxproj`）。ワークフロー内の `xcrun agvtool new-marketing-version` も 1.0.2 に揃える（GitHub App に `workflows` 権限がないため、この行だけは GitHub 画面で変更する）/ ビルド番号は run_number + 100（1.0.2 は明示 `112`） |
 | 画面 | iPhone = 縦のみ、iPad = 縦＋上下逆、`UIRequiresFullScreen`、ステータスバーは明るい文字 |
 | アイコン | `assets/icon/icon-1024.png`（正式アイコン②のりもの大集合・透過なし）→ `AppIcon-512@2x.png` |
 | スプラッシュ | アイコンの四隅色をそのまま引き伸ばした背景＋中央に角丸アイコン（1366×1366 を3枚） |
@@ -24,7 +24,7 @@ Capacitor 8.6.2（SPM）で iOS 化。Bundle ID は `jp.signlink.PentoVehicles`�
 - IPA 検証ビルド：Run `46910790008`（`signing=manual` / `upload=no`）全ステップ success、IPA 6,902,917 bytes
 - **App レコード作成済み**：App ID `6842032269`（`PENTO VEHICLES`）
 - 内部グループ `PENTO VEHICLES 内部`（`3c7364a1-2c17-4c41-aafc-c6db7144c8f7`、`hasAccessToAllBuilds=true`）
-- 配信済みビルド：Build `110`（`1.0.0`、Run `47083756339`、`VALID`）→ 次が Build `111`（`1.0.1`）
+- 配信済みビルド：Build `111`（`1.0.1`、`VALID`、App Store 公開済み）→ 次が Build `112`（`1.0.2`）
 - 旧記録：Build `104`（`1.0.0`、Run `46912138710`、`VALID`）
 
 ## GitHub Secrets（7件）

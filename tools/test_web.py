@@ -220,10 +220,19 @@ def main():
         check("quiz renders", "この乗り物の名前は" in page.inner_text("main"))
 
         # ---------------- the 3D vehicle park ----------------
-        # one cleared vehicle in every district, then open the park
+        # v1.0.2: PRO opens every collection card, but a purchase never puts a
+        # vehicle in town — only EXPERT (3) or MASTER (4) does. PRO is on here.
+        page.evaluate("go('town')")
+        page.wait_for_timeout(1800)
+        empty = page.evaluate("window.__park3d.debug().visible")
+        check("PRO alone leaves the park empty", empty == 0, str(empty))
+        page.evaluate("go('home')")
+        page.wait_for_timeout(200)
+
+        # one vehicle cleared at EXPERT in every district, then open the park
         page.evaluate(
             "['car','deliveryvan','excavator','metro','plane','ferry','rocket'].forEach("
-            "id => { save.clears[id + '-2'] = true; }); persist();")
+            "id => { save.clears[id + '-3'] = true; }); persist();")
         t0 = time.time()
         page.evaluate("go('town')")
         page.wait_for_timeout(1800)

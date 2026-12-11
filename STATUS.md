@@ -1,8 +1,8 @@
-# PENTO VEHICLES v1.0.1 — TestFlight build (App Store: 1.0.0)
+# PENTO VEHICLES v1.0.2 — TestFlight build (App Store: 1.0.1)
 
 - 100 vehicle types (45 land / 15 rail / 15 air / 15 sea / 10 space) and 515 boards: 500 vehicle boards (5 levels each) plus 15 pure-pentomino boards of 60 cells (12 pieces, each used once).
 - Existing stage data, stage IDs, localStorage key and completion records remain compatible with v0.2.1 (the 21 original shapes are byte-identical).
-- **Free / PRO boundary (v1.0.0 rules, unchanged in 1.0.1)** — each vehicle's five boards are grouped into three tiers:
+- **Free / PRO boundary (v1.0.0 rules, unchanged in 1.0.1 and 1.0.2)** — each vehicle's five boards are grouped into three tiers:
   - **Beginner** (EASY, NORMAL): free.
   - **Intermediate** (HARD, EXPERT): free once both Beginner boards of that vehicle are cleared. Progress is shown on the difficulty screen (初級 n/2).
   - **Advanced** (MASTER): PRO only.
@@ -16,7 +16,7 @@
 - Comprehensive encyclopedia data (size, speed, power, history) is still future work.
 - **3D vehicle park (v0.4.0)**: one seaside town with seven districts (downtown, homes, works, station, harbour, airport, spaceport), built with the bundled Three.js r149; vehicles stay the app's cut-outs as billboards and each plays its work once (drive, stop, emergency, build, depart, sail, take off, launch). Save data and board data are unchanged; the park roster follows the EXPERT/MASTER rule above. See `PARK_DESIGN.md`.
 - Vehicle park per-vehicle sound is still a single tone; district ambience remains future work.
-- **Version `1.0.1`, build `111`** (TestFlight, internal): the Settings version line, `package.json`, `locales.js` and `ios/App/App.xcodeproj` (`MARKETING_VERSION 1.0.1` / `CURRENT_PROJECT_VERSION 111`) all agree, and `node test.cjs` fails if they drift; the workflow's `agvtool new-marketing-version` line must say 1.0.1 too (GitHub App has no `workflows` permission, so that one line is changed in the GitHub UI). The published App Store version stays `1.0.0` until a build is submitted.
+- **Version `1.0.2`, build `112`** (TestFlight): the Settings version line, `package.json`, `locales.js` and `ios/App/App.xcodeproj` (`MARKETING_VERSION 1.0.2` / `CURRENT_PROJECT_VERSION 112`) all agree, and `node test.cjs` fails if they drift; the workflow's `agvtool new-marketing-version` line must say 1.0.2 too (GitHub App has no `workflows` permission, so that one line is changed in the GitHub UI). `1.0.1` (Build 111) is the published App Store version.
 - **Lightweight pass (no look or behaviour change)**: the unused 2D park backdrop `assets/photos/connected-city.webp` (389 KB) was removed and the BGM went from PCM WAV (378 KB) to AAC 96 kbps `.m4a` (71 KB) with the lossless master kept in `assets/audio-src/`. The iOS web bundle drops from 6,020 KB / 151 files to 5,328 KB / 150 files (−692 KB, −11.5%).
 - All vehicle images are AI-generated reference depictions, not photographs of real products. Trademark/accuracy review by a person is still outstanding (`IMAGE_LEDGER.md`).
 - Existing DOG, CATS and ATLAS source trees untouched.

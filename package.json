@@ -1,9 +1,9 @@
 {
   "name": "pento-vehicles",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "private": true,
   "type": "module",
-  "description": "PENTO VEHICLES — 乗り物図鑑ペントミノパズル（Capacitor 8 / iOS / v1.0.1 Build 111）",
+  "description": "PENTO VEHICLES — 乗り物図鑑ペントミノパズル（Capacitor 8 / iOS / v1.0.2 Build 112）",
   "license": "UNLICENSED",
   "scripts": {
     "www": "node tools/make-www.mjs",

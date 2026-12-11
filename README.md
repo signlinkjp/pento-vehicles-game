@@ -75,7 +75,7 @@ python3 tools/make-icons.py <原画.png>
 - **手動実行のみ**（`workflow_dispatch`）。`main` への push では走らないので、fail メールは飛びません。
 - `runs-on: macos-26` / 署名は既定 `manual`（既存の Apple Distribution 証明書 `9NQH4S4YRU`）/
   `upload=no` で IPA 検証、`upload=yes` で TestFlight へ。
-- ビルド番号は `run_number + 100`（またはその回の入力）。版は `ios/App/App.xcodeproj` の `MARKETING_VERSION`（現在 `1.0.1`）と、ワークフロー内の `xcrun agvtool new-marketing-version` の値（同じ `1.0.1`）で決まる。**ワークフローファイルは Pickle の GitHub 権限（`workflows` なし）では push できないため、この1行は GitHub 画面で変更する。**
+- ビルド番号は `run_number + 100`（またはその回の入力）。版は `ios/App/App.xcodeproj` の `MARKETING_VERSION`（現在 `1.0.2`）と、ワークフロー内の `xcrun agvtool new-marketing-version` の値（同じ `1.0.2`）で決まる。**ワークフローファイルは Pickle の GitHub 権限（`workflows` なし）では push できないため、この1行は GitHub 画面で変更する。**
 - 必要な Secrets（7件）と App Store Connect 側の準備は `docs/ios-setup.md` を参照。
 
 ## のりものパーク 3D（v0.4.0）
@@ -94,4 +94,4 @@ python3 tools/make-icons.py <原画.png>
 `STATUS.md` と `EXPANSION_PLAN.md` のとおり、**100種・515盤面は実装済み**（自動検証済み）。
 v0.4.0 でパークを Three.js の立体の町に刷新（7地区・乗り物の仕事・地区ジャンプ・カード）。
 残りは図鑑の詳細データ（大きさ・速度・動力・歴史）と、生成画像の人手監査です。
-公開中は `1.0.0`。その次の版 `1.0.1`（Build 111）を TestFlight へ内部配信します。
+公開中は `1.0.1`（Build 111）。その次の版 `1.0.2`（Build 112・5段階ピース／上位2段階でパーク解放）を TestFlight へ内部配信します。
