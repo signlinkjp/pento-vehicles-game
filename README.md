@@ -8,7 +8,8 @@ T-MAKS（Sign Link）の PENTO シリーズ第4弾。`PENTO ATLAS` / `PENTO DOGS
 - 収録：乗り物 **100種**（陸45・鉄道15・空15・海15・宇宙10）／盤面 **515**
   （100種 × EASY / NORMAL / HARD / EXPERT / MASTER = 500 ＋ 純ペントミノ15面）
 - 言語：**12言語**（日本語・英語・簡体中文・繁體中文・한국어・Español・Português・Français・Deutsch・Italiano・ไทย・Bahasa Indonesia）
-- 課金：買い切りの **PENTO VEHICLES PRO（¥200・非消耗型 / `jp.signlink.PentoVehicles.pro`）**。初級は無料、初級クリアで中級も無料、上級100面が PRO。図鑑は無料で閲覧でき、HARD／上級クリアでコレクションとパークが充実。購入・復元は StoreKit 2
+- 課金：買い切りの **PENTO VEHICLES PRO（¥200・非消耗型 / `jp.signlink.PentoVehicles.pro`）**。初級は無料、初級クリアで中級も無料、上級100面が PRO。図鑑は無料で閲覧でき、EXPERT／MASTERクリアでコレクションとパークが充実。購入・復元は StoreKit 2
+- 難易度：1台のシルエットを **EASY 4 / NORMAL 7 / HARD 10 / EXPERT 12 / MASTER 15** ピースに切り分ける5段階（シリーズ共通の最大15ピース基準）。**EXPERT か MASTER のどちらかをクリア**すると、その乗り物の写真がコレクションに入り、3Dパークの町に登場する
 - 通信：なし。進行状況は端末内（localStorage キー `pento-vehicles-prototype-v1`）に保存
 - 公開Web：https://signlinkjp.github.io/pento-vehicles-game/ （`main` 直下をそのまま配信）
 - プライバシーポリシー：https://signlinkjp.github.io/pento-vehicles-game/privacy.html

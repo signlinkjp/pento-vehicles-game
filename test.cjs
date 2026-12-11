@@ -65,6 +65,38 @@ expect('board errors', boardReport.errorCount === 0, boardReport.errors.join(', 
 expect('100 vehicles', boardReport.vehicles === 100);
 expect('515 boards', boardReport.vehicleBoards + boardReport.pureBoards === 515);
 
+/* ---------- 1b. the 15-piece ceiling and the five difficulty steps ---------- */
+const design = vm.runInContext(`
+(() => {
+  const out = { counts: PIECE_COUNTS, max: 0, perLevel: [[],[],[],[],[]], minPiece: 999, maxRatio: 0, problems: [] };
+  for (const v of VEHICLES) {
+    for (let l = 0; l < 5; l++) {
+      const s = makeStage(v, l), n = s.parts.length, cells = s.mask.size;
+      out.max = Math.max(out.max, n);
+      out.perLevel[l].push(n);
+      if (n !== pieceCount(l)) out.problems.push('count ' + s.id + ' ' + n);
+      const average = cells / n;
+      for (const p of s.parts) {
+        out.minPiece = Math.min(out.minPiece, p.cells.length);
+        out.maxRatio = Math.max(out.maxRatio, p.cells.length / average);
+      }
+    }
+  }
+  for (const v of PURE_VEHICLES) out.max = Math.max(out.max, makePureStage(v).parts.length);
+  out.perLevel = out.perLevel.map(a => [Math.min(...a), Math.max(...a)]);
+  return out.problems ? Object.assign(out) : out;
+})()
+`, context);
+console.log(JSON.stringify({ counts: design.counts, perLevel: design.perLevel, hardest: design.max, minPiece: design.minPiece, maxRatio: design.maxRatio }));
+expect('piece counts are 4 / 7 / 10 / 12 / 15', JSON.stringify(design.counts) === JSON.stringify([4, 7, 10, 12, 15]));
+expect('hardest board is 15 pieces or fewer', design.max <= 15, String(design.max));
+expect('MASTER is exactly 15 pieces', design.perLevel[4][0] === 15 && design.perLevel[4][1] === 15, JSON.stringify(design.perLevel[4]));
+expect('every level keeps its piece count', JSON.stringify(design.perLevel) ===
+  JSON.stringify([[4, 4], [7, 7], [10, 10], [12, 12], [15, 15]]), JSON.stringify(design.perLevel));
+expect('piece count follows the level', design.problems.length === 0, design.problems.slice(0, 6).join(', '));
+expect('no sliver pieces', design.minPiece >= 3, String(design.minPiece));
+expect('pieces are within 2x of the board average', design.maxRatio <= 2.02, design.maxRatio.toFixed(2));
+
 /* ---------- 2. free / PRO boundary ---------- */
 const rules = vm.runInContext(`
 (() => {
@@ -79,8 +111,12 @@ const rules = vm.runInContext(`
       half: [0,1,2,3,4].map(l => levelUnlocked(half, v.id, l, false)),
       beginner: [0,1,2,3,4].map(l => levelUnlocked(beginner, v.id, l, false)),
       pro: [0,1,2,3,4].map(l => levelUnlocked(empty, v.id, l, true)),
-      photoFree: photoUnlocked({ [v.id + '-2']: true }, v.id, false),
-      photoPro: photoUnlocked(empty, v.id, true),
+      parkExp: parkCleared({ [v.id + '-3']: true }, v.id),
+      parkMaster: parkCleared({ [v.id + '-4']: true }, v.id),
+      parkHard: parkCleared({ [v.id + '-2']: true }, v.id),
+      parkEasy: parkCleared({ [v.id + '-0']: true }, v.id),
+      cardFree: collectionUnlocked({ [v.id + '-3']: true }, v.id, false),
+      cardPro: collectionUnlocked(empty, v.id, true),
       tier: [0,1,2,3,4].map(tierOfLevel)
     });
   }
@@ -95,12 +131,18 @@ for (const r of rules) {
   if (JSON.stringify(r.beginner) !== JSON.stringify([true, true, true, true, false])) ruleErrors.push('beginner ' + r.id);
   if (JSON.stringify(r.pro) !== JSON.stringify([true, true, true, true, true])) ruleErrors.push('pro ' + r.id);
   if (JSON.stringify(r.tier) !== JSON.stringify([0, 0, 1, 1, 2])) ruleErrors.push('tier ' + r.id);
-  if (!r.photoFree) ruleErrors.push('photo ' + r.id);
-  if (!r.photoPro) ruleErrors.push('photo pro ' + r.id);
+  if (!r.parkExp) ruleErrors.push('park expert ' + r.id);
+  if (!r.parkMaster) ruleErrors.push('park master ' + r.id);
+  if (r.parkHard) ruleErrors.push('park hard ' + r.id);
+  if (r.parkEasy) ruleErrors.push('park easy ' + r.id);
+  if (!r.cardFree) ruleErrors.push('card ' + r.id);
+  if (!r.cardPro) ruleErrors.push('card pro ' + r.id);
 }
 expect('free/PRO boundary', ruleErrors.length === 0, ruleErrors.slice(0, 5).join(', '));
-expect('photo needs HARD or PRO',
-  vm.runInContext("photoUnlocked({}, 'car', false) === false && photoUnlocked({ 'car-2': true }, 'car', false) === true", context));
+expect('the park follows the two hardest levels only',
+  vm.runInContext("parkCleared({}, 'car') === false && parkCleared({ 'car-2': true }, 'car') === false && parkCleared({ 'car-0': true }, 'car') === false && parkCleared({ 'car-3': true }, 'car') === true && parkCleared({ 'car-4': true }, 'car') === true", context));
+expect('the collection card needs EXPERT or MASTER, or PRO',
+  vm.runInContext("collectionUnlocked({}, 'car', false) === false && collectionUnlocked({ 'car-2': true }, 'car', false) === false && collectionUnlocked({ 'car-3': true }, 'car', false) === true && collectionUnlocked({ 'car-4': true }, 'car', false) === true && collectionUnlocked({}, 'car', true) === true", context));
 
 /* ---------- 3. StoreKit product and ¥200 price table ---------- */
 expect('PRO product id', vm.runInContext('PRO_PRODUCT_ID', context) === 'jp.signlink.PentoVehicles.pro');
@@ -132,13 +174,22 @@ expect('same key set in every language', new Set(keySets).size === 1);
 /* ---------- 4b. PRO copy matches what the app actually does ---------- */
 const PRO_COPY = [
   '上級（MASTER）ステージ100面',
-  'ハード／上級クリアでコレクション解放＆パークが賑やかに！',
+  'EXPERT／MASTERクリアでコレクション解放＆パークが賑やかに！',
   '中級ステージもPROですぐに解放',
   '広告なし・追加課金なし',
 ];
 for (const line of PRO_COPY) expect('PRO copy: ' + line, appSrc.includes(line));
 expect('no whole-book PRO claim', !appSrc.includes('図鑑の写真100枚すべて') && !appSrc.includes('図鑑のすべてを解放') && !appSrc.includes('図鑑が解放'));
-expect('book stays free', appSrc.includes("mode==='collection'&&!collected(v)") && appSrc.includes('function collected(v){return proOn()'));
+expect('book stays free', appSrc.includes("mode==='collection'&&!collected(v)"));
+expect('the collection card follows the park rule', appSrc.includes('function collected(v){return typeof collectionUnlocked==='));
+expect('the park draws the collection rule', appSrc.includes('const owned=VEHICLES.filter(inPark);') && appSrc.includes('function inPark(v){return typeof parkCleared==='));
+expect('the park rule never consults a purchase', (() => {
+  const progSrc = fs.readFileSync(path.join(__dirname, 'progression.js'), 'utf8');
+  const body = progSrc.slice(progSrc.indexOf('function parkCleared'), progSrc.indexOf('function collectionUnlocked'));
+  return body.includes('PARK_LEVELS.some') && !body.includes('proOwned');
+})());
+expect('the difficulty screen marks both hardest levels', appSrc.includes('PARK_LV.includes(i)'));
+expect('no HARD-era collection copy left', !appSrc.includes('HARDクリアで') && !appSrc.includes('HARDをクリアすると'));
 
 /* ---------- 5. no real brand or trademark in vehicle names ---------- */
 const BRANDS = [
