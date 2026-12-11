@@ -139,3 +139,6 @@ Web スモークの主な確認（390×844・タッチ・ja-JP・DPR3）:
 | SW | キャッシュ名 `pento-vehicles-v102-park3d`（旧 v101 のキャッシュは activate で削除） |
 | テスト | `node test.cjs` → **UNIT TESTS PASS** ／ `node tools/e2e-serve.mjs 8093`（`tests/e2e.cjs`・Playwright）→ **E2E PASS — 56 checks**（5段階のピース数・解放順・全難易度のクリア・EXPERT/MASTER だけがパークと図鑑に入る日英コピー）／ `LD_LIBRARY_PATH=/workspace/.runtime/libs python3 tools/test_web.py`（390×844・実タッチ）→ **ALL PASS**（PRO単独でパークが空・EXPERTクリアで7地区に1台ずつ・タップでカード・12言語・PRO復元・再読込後もPRO・JSエラー0・パークmount 2,387ms） |
 | www | `node tools/make-www.mjs` → **150ファイル・5,011 KB** |
+| CI | Run `48870584743`（#12・`signing=manual` / `upload=yes` / `build_number=112`）**success**（3分）。ログ：「xcrun agvtool new-marketing-version 1.0.2」→「building App build 112」→「No errors, 1 warnings」（警告は iOS 26.5 SDK・2027年4月以降 iOS 27 SDK 必須の 90725 のみ） |
+| TestFlight | ASC Build `112`（id `b63ffc0c-b9f1-4c4b-856c-46b4694d1386`・`uploadedDate` 2026-12-11 12:39 PT）＝ `VALID` / `preReleaseVersion 1.0.2` / `usesNonExemptEncryption=false` / `internalBuildState IN_BETA_TESTING`（内部グループ「PENTO VEHICLES 内部」・`autoNotifyEnabled=true`）/ `externalBuildState READY_FOR_BETA_SUBMISSION` |
+| 版の1行 | `.github/workflows/ios-testflight.yml` 109行目は GitHub 画面で `1.0.2` に変更（commit `9ad6d0f`）。控え `docs/ios-testflight.yml` と md5 一致（`c557385f…`） |
